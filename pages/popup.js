@@ -7,7 +7,7 @@ for(const id of controls)$(id).disabled=true;
 async function send(value){const reply=await chrome.runtime.sendMessage(value);if(!reply?.ok)throw new Error(reply?.error||'Tidak ada respons');return reply.result;}
 async function refresh(){
   const current=revision;
-  const [tabs,stored]=await Promise.all([chrome.tabs.query({active:true,currentWindow:true}).catch(()=>[]),chrome.storage.local.get(['settings','licenseAccess','phishingModel','mlLearning'])]);
+  const [tabs,stored]=await Promise.all([chrome.tabs.query({active:true,currentWindow:true}).catch(()=>[]),chrome.storage.local.get(['settings','phishingModel','mlLearning'])]);
   if(current!==revision||pending)return;tab=tabs[0];config=C.normalize(stored.settings||{});ready=true;
   for(const id of controls)$(id).disabled=false;
   let host='';try{const u=new URL(tab.url);if(['http:','https:'].includes(u.protocol))host=u.hostname;}catch{}
@@ -42,7 +42,6 @@ async function refresh(){
   }
   $('power').textContent=config.enabled?'Jeda perlindungan':'Aktifkan perlindungan';$('orb').textContent=config.enabled?'✓':'Ⅱ';$('orb').classList.toggle('paused',!config.enabled);
   $('status-title').textContent=config.enabled?'Perlindungan aktif':'Perlindungan dijeda';$('status-description').textContent=config.enabled?'Lebih tenang di setiap halaman.':'Aktifkan kembali saat Anda siap.';
-  if(globalThis.BlockAICommerceConfig?.enabled&&(!stored.licenseAccess?.allowed||stored.licenseAccess.expiresAt<=Date.now())){$('status-title').textContent='Lisensi diperlukan';$('status-description').textContent='Lihat trial dan aktivasi lisensi pada panel ini.';$('orb').classList.toggle('paused',true);}
   if(config.enabled&&siteValue.popups&&!paused&&siteValue.popupMode==='strict')$('status-description').textContent='Popup ketat aktif pada situs ini.';
   if(config.enabled&&!paused&&siteValue.auto==='risk')$('status-description').textContent='Situs terdeteksi berisiko: iklan, tracker, dan popup diblokir ketat.';
   if(config.enabled&&!paused&&siteValue.auto==='government')$('status-description').textContent='Situs pemerintah: pemblokir popup dan elemen dimatikan otomatis agar layanan tetap berfungsi.';
@@ -65,4 +64,4 @@ $('settings').onclick=()=>chrome.runtime.openOptionsPage();
 $('picker').onclick=()=>run(async()=>{await send({type:'start_picker',tabId:tab.id});window.close();});
 $('diagnostics').onclick=async()=>{try{const report=await send({type:'page_diagnostics',tabId:tab.id});const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='blockAI-page-report.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('feedback').textContent='Laporan halaman diunduh.';}catch(error){$('feedback').textContent=error.message;}};
 refresh().catch(error=>$('feedback').textContent=error.message);
-chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&(changes.settings||changes.licenseAccess||changes.mlLearning)&&!pending)refresh().catch(error=>$('feedback').textContent=error.message);});
+chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&(changes.settings||changes.mlLearning)&&!pending)refresh().catch(error=>$('feedback').textContent=error.message);});

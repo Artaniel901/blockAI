@@ -105,7 +105,7 @@
     const popups=filtered&&effective.popups;
     const mode=settings.strictPopupSites.some(d=>matchesHost(name,d)||matchesHost(topName,d))?'strict':settings.mode;
     return {filtered,auto:effective.auto,autoRisk:!!(settings.enabled&&settings.autoRisk),ads:filtered&&effective.ads,cosmetic:filtered&&effective.cosmetic,popups,security:settings.enabled&&effective.phishing,mlPhishing:settings.enabled&&effective.phishing&&effective.mlPhishing,mode,popupMode:effective.popupMode,hideCookieBanners:filtered&&effective.hideCookieBanners,
-      selectors:filtered?[...(effective.cosmetic?seed.cosmetic:[]),...(effective.cosmetic?siteSelectors(seed,name):[]),...(popups?seed.popups:[]),...(effective.hideCookieBanners?seed.cookies:[]),...(effective.cosmetic?settings.cosmeticRules.filter(r=>matchesHost(name,r.host)).map(r=>r.selector):[])]:[],
+      selectors:filtered?[...(effective.cosmetic?seed.cosmetic:[]),...(popups?seed.popups:[]),...(effective.hideCookieBanners?seed.cookies:[]),...(effective.cosmetic?settings.cosmeticRules.filter(r=>matchesHost(name,r.host)).map(r=>r.selector):[])]:[],
       popupDomains:filtered?[...(effective.ads?seed.ads:[]),...(effective.trackers?seed.trackers:[]),...settings.customAds]:[],threatDomains:settings.enabled&&effective.phishing?settings.threatDomains:[],threatUrls:settings.enabled&&effective.phishing?settings.threatUrls:[]};
   }
   function regexEscape(value){return value.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
@@ -241,6 +241,6 @@
       try{if(/^https?:\/\//i.test(line))urls.push(webUrl(line));else domains.push(host(line));}catch{rejected.push(original);}}
     return {domains:unique(domains),urls:unique(urls),rejected};
   }
-  const api={DEFAULTS,PROFILE_KEYS,SUBREQUESTS,GOV_SUFFIXES,PAYMENT_HOSTS,SHORTENER_HOSTS,isGovernment,isPaymentGateway,isShortener,isEssentialSite,unwrapUrl,host,siteScope,profileSettings,profileFor,effectiveSettings,networkProfileRules,matchesHost,webUrl,normalize,pagePolicy,buildDynamic,compileStatic,inspectLink,parseDomains,parseThreats};
+  const api={siteSelectors,DEFAULTS,PROFILE_KEYS,SUBREQUESTS,GOV_SUFFIXES,PAYMENT_HOSTS,SHORTENER_HOSTS,isGovernment,isPaymentGateway,isShortener,isEssentialSite,unwrapUrl,host,siteScope,profileSettings,profileFor,effectiveSettings,networkProfileRules,matchesHost,webUrl,normalize,pagePolicy,buildDynamic,compileStatic,inspectLink,parseDomains,parseThreats};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.BlockAICore=api;
 })(globalThis);

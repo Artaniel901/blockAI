@@ -18,7 +18,7 @@ test('a broken download cannot empty or flood the threat list',()=>{
   assert.equal(Feed.plausible([]),false);assert.equal(Feed.plausible(new Array(499).fill('a')),false);assert.equal(Feed.plausible(new Array(500).fill('a')),true);assert.equal(Feed.plausible(new Array(300001).fill('a')),false);
 });
 test('regional cosmetic rules reach only the matching site',()=>{
-  const policy=name=>C.pagePolicy(C.normalize({}),name,{...S,siteCosmetic:{'example.co.kr':['.ad-a'],'sub.example.co.kr':['.ad-b']}},name).selectors;
+  const policy=name=>C.siteSelectors({siteCosmetic:{'example.co.kr':['.ad-a'],'sub.example.co.kr':['.ad-b']}},name);
   assert.ok(policy('www.example.co.kr').includes('.ad-a'));assert.ok(!policy('www.example.co.kr').includes('.ad-b'));
   assert.ok(policy('sub.example.co.kr').includes('.ad-b'));assert.ok(!policy('example.com').includes('.ad-a'));assert.ok(!policy('__proto__.constructor').includes('.ad-a'));
 });

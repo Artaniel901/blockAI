@@ -11,10 +11,13 @@
     if(node.tagName==='DIV'&&node.classList?.contains('ad-banner')&&!node.querySelector('iframe,img,video')&&(node.textContent||'').trim().length===0)return true;
     return false;
   }
+  // The regional lists stay in the worker; each frame asks once for its own site's rules instead of loading them all.
+  let regionalSelectors=[],regionalRequested=false;
+  function requestRegional(){if(regionalRequested)return;regionalRequested=true;message({type:'site_selectors'}).then(list=>{if(Array.isArray(list)&&list.length){regionalSelectors=list;scan();}}).catch(()=>{regionalRequested=false;});}
   function filterElements(){
     // Measure with our previous hiding removed, so an old wrapper rule can be rejected.
     for(const node of hiddenNodes)node.removeAttribute('data-blockai-hidden');hiddenNodes.clear();
-    const selectors=[...(policy.selectors||[]),...(policy.filtered&&policy.ads&&policy.cosmetic&&/(^|\.)youtube\.com$/.test(location.hostname)?globalThis.BlockAIYouTube.selectors:[])];
+    const selectors=[...(policy.selectors||[]),...(policy.filtered&&policy.cosmetic?regionalSelectors:[]),...(policy.filtered&&policy.ads&&policy.cosmetic&&/(^|\.)youtube\.com$/.test(location.hostname)?globalThis.BlockAIYouTube.selectors:[])];
     for(const selector of selectors){const check=safety.validate(document,selector,viewport());if(!check.ok)continue;for(const node of check.nodes){if(isTinyBaitNode(node))continue;node.setAttribute('data-blockai-hidden','');hiddenNodes.add(node);if(!counted.has(node)){counted.add(node);hiddenCount++;}}}
     if(policy.filtered&&policy.ads&&policy.cosmetic)for(const node of globalThis.BlockAISiteAds.candidates(document,location.hostname)){
       if(safety.reason(node,viewport())||isTinyBaitNode(node))continue;node.setAttribute('data-blockai-hidden','');hiddenNodes.add(node);if(!counted.has(node)){counted.add(node);hiddenCount++;}
@@ -176,27 +179,26 @@
     document.dispatchEvent(new CustomEvent('blockAI:policy',{detail:{enabled:!!p.popups,ads:!!p.ads,security:!!p.security,mlPhishing:!!p.mlPhishing,auto:p.auto||null,mode:p.popupMode||p.mode,domains:p.popupDomains||[],threatDomains:p.threatDomains||[],threatUrls:p.threatUrls||[],mlModel:ML()?.portable(mlModel)||null}}));
     observer?.disconnect();observer=new MutationObserver(schedule);observer.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['class','id','disabled','aria-disabled','src','data-src','href']});scan();
   }
-  let policyRevision=0,retryTimer,licenseTimer;
+  let policyRevision=0,retryTimer;
   async function refresh(attempt=0){
     const revision=++policyRevision;clearTimeout(retryTimer);
     try{
-      const {settings,phishingModel,licenseAccess,mlLearning}=await chrome.storage.local.get(['settings','phishingModel','licenseAccess','mlLearning']);
+      const {settings,phishingModel,mlLearning}=await chrome.storage.local.get(['settings','phishingModel','mlLearning']);
       if(revision!==policyRevision)return;
       // An outdated or broken custom model falls back to the bundled one instead of disabling ML entirely.
       mlModel=null;const M=ML();if(M){let base=M.DEFAULT_MODEL;try{if(phishingModel)base=M.validate(phishingModel);}catch{}try{mlModel=M.personalize(base,mlLearning);}catch{}}
       let host=location.hostname;
       if(!host)try{host=new URL(location.origin!=='null'?location.origin:location.ancestorOrigins?.[0]||document.referrer).hostname;}catch{}
       let topHost=host;try{const origins=location.ancestorOrigins;if(origins?.length)topHost=new URL(origins[origins.length-1]).hostname;}catch{}
-      const commercial=globalThis.BlockAICommerceConfig?.enabled,allowed=!commercial||licenseAccess?.allowed===true&&licenseAccess.expiresAt>Date.now();
-      clearTimeout(licenseTimer);if(commercial&&allowed)licenseTimer=setTimeout(()=>refresh(),Math.min(2147483647,Math.max(1,licenseAccess.expiresAt-Date.now())));
-      const value=C.normalize(settings||{});apply(host?C.pagePolicy(allowed?value:{...value,enabled:false},host,S,topHost,signals):await message({type:'page_policy'}));
+      const value=C.normalize(settings||{});apply(host?C.pagePolicy(value,host,S,topHost,signals):await message({type:'page_policy'}));
+      requestRegional();
       // Apply locally first for document_start timing, then pick up a risk flag stored for this tab.
       if(host&&value.autoRisk)message({type:'page_signals'}).then(next=>{if(revision===policyRevision&&!!next?.risk!==!!signals.risk){signals=next||{};refresh();}}).catch(()=>{});
     }catch(error){
       if(revision===policyRevision&&attempt<4)retryTimer=setTimeout(()=>refresh(attempt+1),Math.min(2000,200*2**attempt));
     }
   }
-  chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&(changes.settings||changes.phishingModel||changes.licenseAccess||changes.mlLearning)){if(changes.phishingModel||changes.settings||changes.mlLearning){checkedPage='';inspectedLinks=new WeakMap();}refresh();}});
+  chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&(changes.settings||changes.phishingModel||changes.mlLearning)){if(changes.phishingModel||changes.settings||changes.mlLearning){checkedPage='';inspectedLinks=new WeakMap();}refresh();}});
   function selectorFor(node){
     if(node.id&&document.querySelectorAll('#'+CSS.escape(node.id)).length===1)return '#'+CSS.escape(node.id);
     const parts=[];let current=node;
