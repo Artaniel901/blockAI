@@ -11,5 +11,5 @@
   document.getElementById('feed-host').textContent=new URL(url).hostname;
   document.getElementById('feed-leave').addEventListener('click',()=>location.replace('about:blank'));
   document.getElementById('feed-once').addEventListener('click',async()=>{await send({type:'threat_bypass'});location.replace(url);});
-  document.getElementById('feed-safe').addEventListener('click',async()=>{await send({type:'ml_feedback',url,verdict:'safe'});await send({type:'threat_bypass'});location.replace(url);});
+  document.getElementById('feed-safe').addEventListener('click',async()=>{await send({type:'threat_trust'});await send({type:'ml_feedback',url,verdict:'safe'});await send({type:'threat_bypass'});location.replace(url);});
 })();

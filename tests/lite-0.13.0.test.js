@@ -10,12 +10,22 @@ test('threat feed keeps valid hostnames only and never lists protected sites',()
   assert.deepEqual(Feed.parse(text,n=>n==='bca.co.id'),['evil.example','a.b.example']);
   assert.deepEqual(Feed.parse(null),[]);
 });
+test('a public suffix cannot enter the list, and a trailing dot cannot evade it',()=>{
+  assert.deepEqual(Feed.parse('co.id\nco.kr\nor.id\nreal-evil.id'),['real-evil.id']);
+  assert.equal(Feed.matches(new Set(['listed.example']),new URL('https://listed.example./').hostname),true);
+});
+test('a broad exception cannot enter the generated rules',()=>{
+  const T=require('../tools/build-filters.cjs');
+  for(const line of ['@@|https://$document','@@|http://$document','@@*$document','|https://$script','@@|https://','@@/ads/$document'])assert.equal(T.parseNetwork(line),null,line);
+  assert.ok(T.parseNetwork('@@||example.com^$document'));assert.ok(T.parseNetwork('||tracker.example^$third-party'));
+  for(const name of ['ads','trackers'])for(const rule of require('../rules/'+name+'.json').slice(1))if(rule.action.type==='allowAllRequests')assert.ok(/^[|][|]/.test(rule.condition.urlFilter||'')||rule.condition.requestDomains,JSON.stringify(rule));
+});
 test('threat feed matches subdomains, not suffixes or lookalikes',()=>{
   const set=new Set(['evil.example']);
   for(const [host,want] of [['evil.example',true],['a.b.evil.example',true],['notevil.example',false],['example',false],['evil.example.com',false]])assert.equal(Feed.matches(set,host),want,host);
 });
 test('a broken download cannot empty or flood the threat list',()=>{
-  assert.equal(Feed.plausible([]),false);assert.equal(Feed.plausible(new Array(499).fill('a')),false);assert.equal(Feed.plausible(new Array(500).fill('a')),true);assert.equal(Feed.plausible(new Array(300001).fill('a')),false);
+  assert.equal(Feed.plausible([]),false);assert.equal(Feed.plausible(new Array(499).fill('a')),false);assert.equal(Feed.plausible(new Array(500).fill('a')),true);assert.equal(Feed.plausible(new Array(150001).fill('a')),false);
 });
 test('regional cosmetic rules reach only the matching site',()=>{
   const policy=name=>C.siteSelectors({siteCosmetic:{'example.co.kr':['.ad-a'],'sub.example.co.kr':['.ad-b']}},name);

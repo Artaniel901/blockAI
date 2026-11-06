@@ -68,7 +68,8 @@ async function record(sender,message){
 }
 // ---- Automatic threat list ----------------------------------------------------------------------------
 let feedCache=null;
-const feedProtected=name=>C.isEssentialSite(name)||S.brands.some(b=>b.hosts.some(h=>C.matchesHost(name,h)));
+// A protected host can be neither listed nor covered by a listed parent domain.
+const feedProtected=name=>C.isEssentialSite(name)||S.brands.some(b=>b.hosts.some(h=>C.matchesHost(name,h)||C.matchesHost(h,name)));
 if(chrome.storage.onChanged)chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&changes.threatFeedData)feedCache=null;});
 async function feedSet(){if(!feedCache){const {threatFeedData}=await chrome.storage.local.get('threatFeedData');feedCache=new Set(threatFeedData?threatFeedData.split(' '):[]);}return feedCache;}
 async function refreshFeed(){
@@ -91,10 +92,11 @@ async function refreshFeed(){
 async function checkFeed(tabId,value){
   const url=webUrl(value);if(!url)return;
   const current=await settings();if(!current.enabled||!current.phishing||!current.threatFeed)return;
-  const name=new URL(url).hostname.toLowerCase();
-  if(C.isEssentialSite(name)||current.excludedSites.some(d=>C.matchesHost(name,d)))return;
+  const name=new URL(url).hostname.toLowerCase().replace(/[.]+$/,'');
+  if(feedProtected(name)||current.excludedSites.some(d=>C.matchesHost(name,d)))return;
   if(!Feed.matches(await feedSet(),name))return;
-  if((await learning()).trusted.includes(ML.site(url)))return;
+  // Only the extension's own blocked page can exempt a site. A click in the in-page warning cannot: it sits in page DOM.
+  const {feedTrusted=[]}=await chrome.storage.local.get('feedTrusted');if(feedTrusted.includes(ML.site(url)))return;
   const {feedBypass=[]}=await chrome.storage.session.get('feedBypass');if(feedBypass.includes(name))return;
   await chrome.storage.session.set({['feed-'+tabId]:{url}});
   await chrome.tabs.update(tabId,{url:new URL('blocked.html?feed=1',pagesRoot).href});
@@ -153,8 +155,10 @@ async function handle(message,sender){
     if(message.choice!=='default')current.sitePopups.push({host:name,block:message.choice==='block'});
     await apply(C.normalize(current));return {};
   });
+  if((message.type==='threat_pending'||message.type==='threat_bypass'||message.type==='threat_trust')&&sender.frameId!==0)throw new Error('Halaman blokir tidak boleh dibingkai.');
   if(message.type==='threat_pending'){const key='feed-'+sender.tab?.id;return (await chrome.storage.session.get(key))[key]||{};}
-  if(message.type==='threat_bypass')return serial(async()=>{const key='feed-'+sender.tab?.id,url=(await chrome.storage.session.get(key))[key]?.url;if(!url)throw new Error('Tidak ada situs yang sedang diblokir pada tab ini.');const name=new URL(url).hostname.toLowerCase(),{feedBypass=[]}=await chrome.storage.session.get('feedBypass');await chrome.storage.session.set({feedBypass:[...new Set([...feedBypass,name])].slice(-200)});await chrome.storage.session.remove(key);return {};});
+  if(message.type==='threat_trust')return serial(async()=>{const key='feed-'+sender.tab?.id,url=(await chrome.storage.session.get(key))[key]?.url;if(!url)throw new Error('Tidak ada situs yang sedang diblokir pada tab ini.');const {feedTrusted=[]}=await chrome.storage.local.get('feedTrusted');await chrome.storage.local.set({feedTrusted:[...new Set([...feedTrusted,ML.site(url)])].slice(-1000)});return {};});
+  if(message.type==='threat_bypass')return serial(async()=>{const key='feed-'+sender.tab?.id,url=(await chrome.storage.session.get(key))[key]?.url;if(!url)throw new Error('Tidak ada situs yang sedang diblokir pada tab ini.');const name=new URL(url).hostname.toLowerCase().replace(/[.]+$/,''),{feedBypass=[]}=await chrome.storage.session.get('feedBypass');await chrome.storage.session.set({feedBypass:[...new Set([...feedBypass,name])].slice(-200)});await chrome.storage.session.remove(key);return {};});
   if(message.type==='page_diagnostics'){
     if(!Number.isInteger(message.tabId))throw new Error('Tab tidak valid.');
     const page=await chrome.tabs.sendMessage(message.tabId,{type:'page_diagnostics'},{frameId:0});if(!page?.ok)throw new Error('Muat ulang halaman situs terlebih dahulu.');

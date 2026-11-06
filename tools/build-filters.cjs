@@ -61,7 +61,11 @@ function parseNetwork(line){
   if(filter.startsWith('||*'))filter=filter.slice(3);
   if(filter.slice(2).includes('|')&&filter.indexOf('|',2)!==filter.length-1)return null;
   if(!filter&&!cond.initiatorDomains)return null;
-  if(filter&&filter.replace(/[|^*]/g,'').length<4)return null;
+  // A scheme-only pattern such as |https:// would match every request, so it is rejected for block and allow alike.
+  const core=filter.replace(/^[|]+/,'').replace(/^(?:https?|wss?):[/][/]/,'').replace(/[|^*]/g,'');
+  if(filter&&core.length<4&&!cond.initiatorDomains)return null;
+  // An exception that switches off a whole page must name the site it applies to.
+  if(documentOption&&!/^[|][|][a-z0-9-]+[.]/i.test(filter))return null;
   const match=filter.match(/^[|][|]([a-z0-9.-]+)[\^]?$/i);
   return {exception,documentOption,cond,domain:match&&DOMAIN_RE.test(match[1].toLowerCase())?match[1].toLowerCase():null,filter};
 }

@@ -30,7 +30,7 @@ const results=[];const check=(name,ok,detail='')=>{results.push(ok);console.log(
     const filters=require(path.join(extPath,'data/filters.js')).siteCosmetic;
     const entry=Object.entries(filters).find(([h,l])=>/[.](id|kr|com)$/.test(h)&&l.some(s=>/^[.][a-zA-Z0-9_-]+$/.test(s)));
     if(entry){const host=entry[0],sel=entry[1].find(s=>/^[.][a-zA-Z0-9_-]+$/.test(s));page=`<!doctype html><title>c</title><p>main text for layout</p><div class="${sel.slice(1)}" style="width:300px;height:60px">ad</div><div id="seedad" class="advertisement" style="width:300px;height:60px">ad</div>`;const t=await open(`http://www.${host}:${port}/`);await sleep(2200);const hidden=await run(t.sessionId,`document.querySelector('${sel}')?.hasAttribute('data-blockai-hidden')`);check('regional cosmetic rule hides its element on '+host,hidden===true,String(hidden));await browser.send('Target.closeTarget',{targetId:t.targetId});}
-    await run(p,`chrome.storage.local.set({threatFeedData:'evil-feed.example bad.example.net',threatFeedMeta:{count:2,updatedAt:Date.now(),error:null}})`);
+    await run(p,`chrome.storage.local.set({threatFeedData:'evil-feed.example bad.example.net bca.co.id',threatFeedMeta:{count:2,updatedAt:Date.now(),error:null}})`);
     page='<!doctype html><title>landed</title>';
     const feed=await open(`http://www.evil-feed.example:${port}/login?a=1`);await sleep(1800);
     const at=await run(feed.sessionId,'location.href');
@@ -39,6 +39,12 @@ const results=[];const check=(name,ok,detail='')=>{results.push(ok);console.log(
     check('the blocked page names the domain',shown.includes('www.evil-feed.example')&&shown.includes('"hidden":false'),shown);
     await run(feed.sessionId,`document.getElementById('feed-once').click()`);await sleep(1800);
     const after=await run(feed.sessionId,'location.href');check('"Buka sekali" opens the site',after.startsWith('http://www.evil-feed.example'),after);
+    const dotted=await open(`http://bad.example.net.:${port}/`);await sleep(1800);const dottedAt=await run(dotted.sessionId,'location.href');check('a trailing dot does not evade the list',dottedAt.includes('/pages/blocked.html'),dottedAt);
+    await run(dotted.sessionId,`document.getElementById('feed-safe').click()`);await sleep(1800);
+    const again=await open(`http://bad.example.net:${port}/`);await sleep(1800);const againAt=await run(again.sessionId,'location.href');check('"Situs ini aman" on the blocked page is remembered',againAt.startsWith('http://bad.example.net'),againAt);
+    const listedBank=await open(`http://www.bca.co.id:${port}/`);await sleep(1500);const bankAt=await run(listedBank.sessionId,'location.href');check('a bank stays reachable even if the list names it',bankAt.startsWith('http://www.bca.co.id'),bankAt);
+    await run(p,`chrome.storage.local.get('mlLearning').then(v=>chrome.storage.local.set({mlLearning:{...(v.mlLearning||{}),trusted:['evil-trusted.example']},threatFeedData:'evil-trusted.example filler.example'}))`);await sleep(500);
+    const pageTrust=await open(`http://www.evil-trusted.example:${port}/`);await sleep(1800);const pageTrustAt=await run(pageTrust.sessionId,'location.href');check('trust from the in-page warning cannot skip the list',pageTrustAt.includes('/pages/blocked.html'),pageTrustAt);
     const clean=await open(`http://www.ok-site.example:${port}/`);await sleep(1500);const cleanAt=await run(clean.sessionId,'location.href');check('an unlisted domain is untouched',cleanAt.startsWith('http://www.ok-site.example'),cleanAt);
     await run(p,`new Promise(r=>chrome.runtime.sendMessage({type:'patch',patch:{threatDomains:['import-list.example']}},r))`);await sleep(600);
     const dnr=await open(`http://import-list.example:${port}/`);await sleep(1800);const dnrAt=await run(dnr.sessionId,'location.href');
