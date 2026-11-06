@@ -1,0 +1,64 @@
+{
+  "algorithm": "Logistic regression; 10 registrable-domain lexical features + learned suffix risk table",
+  "features": [
+    "nameLength",
+    "nameHyphens",
+    "nameDigitRatio",
+    "nameDigits",
+    "consonantRun",
+    "sensitiveName",
+    "brandName",
+    "tldRisk",
+    "ipHost",
+    "punycode"
+  ],
+  "source": "Prasad and Chandra (2024), UCI PhiUSIIL, https://doi.org/10.1016/j.cose.2023.103545",
+  "license": "CC BY 4.0",
+  "labelMapping": {
+    "legitimate": "1",
+    "phishing": "0"
+  },
+  "split": "Unique hostnames (www stripped); SHA256 of registrable domain, 70/20/10; no webpage fetches",
+  "samples": {
+    "train": 80000,
+    "validation": 25000,
+    "test": 20833
+  },
+  "rejected": 2,
+  "duplicates": 16692,
+  "conflicts": 58,
+  "usable": 219034,
+  "tldEntries": 172,
+  "userFeedback": {
+    "trusted": 0,
+    "reported": 0
+  },
+  "threshold": 0.75,
+  "maxValidationFalsePositiveRate": 0.003,
+  "validationTargetMet": true,
+  "validation": {
+    "tp": 1837,
+    "fp": 18,
+    "tn": 15729,
+    "fn": 7416,
+    "precision": 0.9902964959568733,
+    "recall": 0.1985302064195396,
+    "falsePositiveRate": 0.001143074871404077
+  },
+  "heldOutTest": {
+    "tp": 1656,
+    "fp": 8,
+    "tn": 13465,
+    "fn": 5704,
+    "precision": 0.9951923076923077,
+    "recall": 0.225,
+    "falsePositiveRate": 0.0005937801528983894
+  },
+  "realWorldSafe": {
+    "checked": 140,
+    "flagged": 0,
+    "flaggedUrls": []
+  },
+  "replaySamples": 300,
+  "limitations": "Static lexical model of the domain name only; paths, query strings and HTTP are left to Link Guard rules. Domain-grouped split is not a temporal/live-site evaluation. Score is not a calibrated probability. False positives/negatives remain possible; on-device feedback adjusts weights per user."
+}
