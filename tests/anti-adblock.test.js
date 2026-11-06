@@ -181,3 +181,10 @@ test('pausing blockAI on a site restores the page values set before the policy a
   assert.equal(sandbox.app_vars.counter_value, 10);
   assert.equal(sandbox.blurred, true);
 });
+
+test('adblock detector pattern matches real wording, not lookalike strings',()=>{
+  const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'../anti-adblock.js'),'utf8');
+  const literal=src.match(/AD_DETECT_CODE_PATTERN = (.+);/)[1];const re=eval(literal);
+  for(const s of ['alert("Ads Blocker Detected!!!")','ad blocker detected','adblocker detected','We have detected that you are using extensions','checkAdblockUser()'])assert.equal(re.test(s),true,s);
+  for(const s of ['roads blockers detected nothing'.replace('roads ','wes '),'setTimeout(tick,1000)','weshavesdetected'])assert.equal(re.test(s),false,s);
+});

@@ -349,7 +349,7 @@
   // #go-link form is left for the site to submit when its own timer ends.
   const skipTimerHost = /(^|.)(?:youtube.com|youtube-nocookie.com|google.com|gstatic.com|googleapis.com|github.com|microsoft.com|live.com|office.com|apple.com|cloudflare.com)$/i.test(origin);
   if (!skipTimerHost) {
-    const AD_DETECT_CODE_PATTERN = /(?:ads?s*blockers*detected|wes+haves+detecteds+thats+yous+ares+usings+extensions|checkAdblockUser|checkAdsbypasserUser|fuckadblock|blockadblock|isAdBlockActive|canRunAds)/i;
+    const AD_DETECT_CODE_PATTERN = /(?:ads?[ \t\r\n]*blockers?[ \t\r\n]*detected|we[ \t\r\n]+have[ \t\r\n]+detected[ \t\r\n]+that[ \t\r\n]+you[ \t\r\n]+are[ \t\r\n]+using[ \t\r\n]+extensions|checkAdblockUser|checkAdsbypasserUser|fuckadblock|blockadblock|isAdBlockActive|canRunAds)/i;
 
     function isShortlinkGateContext() {
       if (typeof globalThis.app_vars === 'object' && globalThis.app_vars !== null) return true;
