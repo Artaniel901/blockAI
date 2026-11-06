@@ -12,7 +12,7 @@
     {hosts:['linkedin.com'],paths:['/safety/go'],params:['url']},
     {hosts:['outlook.office.com','protection.outlook.com'],paths:null,params:['url']}
   ];
-  const DEFAULTS={enabled:true,ads:true,trackers:true,cosmetic:true,popups:true,phishing:true,hideCookieBanners:false,mlPhishing:true,autoGov:true,autoRisk:true,siteProfiles:[],sitePopups:[],mode:'balanced',strictPopupSites:['ovagames.com','idlixku.com'],excludedSites:[],customAds:[],threatDomains:[],threatUrls:[],cosmeticRules:[]};
+  const DEFAULTS={enabled:true,ads:true,trackers:true,cosmetic:true,popups:true,phishing:true,hideCookieBanners:false,mlPhishing:true,autoGov:true,autoRisk:true,threatFeed:true,siteProfiles:[],sitePopups:[],mode:'balanced',strictPopupSites:['ovagames.com','idlixku.com'],excludedSites:[],customAds:[],threatDomains:[],threatUrls:[],cosmeticRules:[]};
   function host(value) {
     if(typeof value!=='string')throw new Error('Domain harus berupa teks.');
     const text=value.trim().toLowerCase();
@@ -69,7 +69,7 @@
   }
   function normalize(input={}){
     if(!input||typeof input!=='object'||Array.isArray(input))throw new Error('Konfigurasi harus berupa objek JSON.');
-    const out={...DEFAULTS};for(const key of ['enabled','ads','trackers','cosmetic','popups','phishing','hideCookieBanners','mlPhishing','autoGov','autoRisk'])if(typeof input[key]==='boolean')out[key]=input[key];
+    const out={...DEFAULTS};for(const key of ['enabled','ads','trackers','cosmetic','popups','phishing','hideCookieBanners','mlPhishing','autoGov','autoRisk','threatFeed'])if(typeof input[key]==='boolean')out[key]=input[key];
     if(input.sitePopups!==undefined&&!Array.isArray(input.sitePopups))throw new Error('Pengaturan popup situs harus berupa daftar.');
     if((input.sitePopups||[]).length>300)throw new Error('Batas pengaturan popup: 300 situs.');
     const siteMap=new Map();for(const item of input.sitePopups||[]){if(!item||typeof item.block!=='boolean')throw new Error('Pengaturan popup situs tidak valid.');siteMap.set(host(item.host),item.block);}
@@ -92,13 +92,20 @@
     });if(out.cosmeticRules.length>1000)throw new Error('Batas aturan elemen: 1.000.');
     return out;
   }
+  // Selectors from the regional lists, looked up by hostname so a page receives only its own site's rules.
+  function siteSelectors(seed,name){
+    const table=seed.siteCosmetic,out=[];if(!table)return out;
+    const parts=String(name||'').split('.');
+    for(let i=0;i<parts.length-1;i++){const key=parts.slice(i).join('.');if(Object.hasOwn(table,key))out.push(...table[key]);}
+    return out;
+  }
   function pagePolicy(settings,name,seed,topName=name,signals={}){
     const effective=effectiveSettings(settings,topName,signals);
     const filtered=settings.enabled&&!settings.excludedSites.some(d=>matchesHost(name,d)||matchesHost(topName,d));
     const popups=filtered&&effective.popups;
     const mode=settings.strictPopupSites.some(d=>matchesHost(name,d)||matchesHost(topName,d))?'strict':settings.mode;
     return {filtered,auto:effective.auto,autoRisk:!!(settings.enabled&&settings.autoRisk),ads:filtered&&effective.ads,cosmetic:filtered&&effective.cosmetic,popups,security:settings.enabled&&effective.phishing,mlPhishing:settings.enabled&&effective.phishing&&effective.mlPhishing,mode,popupMode:effective.popupMode,hideCookieBanners:filtered&&effective.hideCookieBanners,
-      selectors:filtered?[...(effective.cosmetic?seed.cosmetic:[]),...(popups?seed.popups:[]),...(effective.hideCookieBanners?seed.cookies:[]),...(effective.cosmetic?settings.cosmeticRules.filter(r=>matchesHost(name,r.host)).map(r=>r.selector):[])]:[],
+      selectors:filtered?[...(effective.cosmetic?seed.cosmetic:[]),...(effective.cosmetic?siteSelectors(seed,name):[]),...(popups?seed.popups:[]),...(effective.hideCookieBanners?seed.cookies:[]),...(effective.cosmetic?settings.cosmeticRules.filter(r=>matchesHost(name,r.host)).map(r=>r.selector):[])]:[],
       popupDomains:filtered?[...(effective.ads?seed.ads:[]),...(effective.trackers?seed.trackers:[]),...settings.customAds]:[],threatDomains:settings.enabled&&effective.phishing?settings.threatDomains:[],threatUrls:settings.enabled&&effective.phishing?settings.threatUrls:[]};
   }
   function regexEscape(value){return value.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}

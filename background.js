@@ -1,16 +1,17 @@
 import './data/seed.js';
+import './data/filters.js';
+import './threat-feed.js';
 import './core.js';
 import './phishing-ml.js';
 import './data/ml-replay.js';
-const C=globalThis.BlockAICore,S=globalThis.BlockAISeed;
-const WORKER_BUILD='0.12.3-lite';
+const C=globalThis.BlockAICore,F=globalThis.BlockAIFilters,S={...globalThis.BlockAISeed,siteCosmetic:F.siteCosmetic},Feed=globalThis.BlockAIThreatFeed;
+const WORKER_BUILD='0.13.0-lite';
 const pagesRoot=new URL('./',chrome.runtime.getURL(chrome.runtime.getManifest().action.default_popup)).href;
 let queue=Promise.resolve();
-let License=null;
 function serial(job){const next=queue.then(job,job);queue=next.catch(()=>{});return next;}
 async function settings(){const stored=await chrome.storage.local.get('settings');return C.normalize(stored.settings||{});}
 async function apply(value){
-  const effective=License&&!await License.allowed()?{...value,enabled:false}:value;
+  const effective=value;
   const rules=C.buildDynamic(effective,new URL('blocked.html',pagesRoot).href,S);
   for(const rule of rules.filter(r=>r.condition.regexFilter)){
     const check=await chrome.declarativeNetRequest.isRegexSupported({regex:rule.condition.regexFilter,isCaseSensitive:true});
@@ -51,7 +52,6 @@ function mlEvent(url,verdict,extra={}){return serial(async()=>{
   return {trusted:!!result.trusted,site:ML.site(url),updates:result.state.updates};
 });}
 async function mlStatus(){const s=await learning(),base=await baseModel();return {updates:s.updates,trusted:s.trusted,reported:s.reported,personalized:s.base===ML.modelId(base),bundledAllow:(base.allow||[]).length,bundledDeny:(base.deny||[]).length};}
-const Desktop=null;
 function senderHost(sender){try{let u=new URL(sender.url);if(!['http:','https:'].includes(u.protocol)&&sender.origin)u=new URL(sender.origin);return ['http:','https:'].includes(u.protocol)?u.hostname:null;}catch{return null;}}
 async function counters(tabId){const key='tab-'+tabId;return (await chrome.storage.session.get(key))[key]||{documents:{}};}
 async function tabHost(tabId){try{const tab=await chrome.tabs.get(tabId);const u=new URL(tab.url);return ['http:','https:'].includes(u.protocol)?u.hostname:null;}catch{return null;}}
@@ -66,10 +66,41 @@ async function record(sender,message){
   const entries=Object.entries(value.documents);if(entries.length>64)value.documents=Object.fromEntries(entries.slice(-64));
   await chrome.storage.session.set({[key]:value});return {};
 }
+// ---- Automatic threat list ----------------------------------------------------------------------------
+let feedCache=null;
+const feedProtected=name=>C.isEssentialSite(name)||S.brands.some(b=>b.hosts.some(h=>C.matchesHost(name,h)));
+async function feedSet(){if(!feedCache){const {threatFeedData}=await chrome.storage.local.get('threatFeedData');feedCache=new Set(threatFeedData?threatFeedData.split(' '):[]);}return feedCache;}
+async function refreshFeed(){
+  const value=await settings();if(!value.threatFeed)return;
+  try{
+    const domains=new Set();
+    for(const url of Feed.SOURCES){
+      const reply=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(60000)});
+      if(!reply.ok)throw new Error('HTTP '+reply.status);
+      for(const name of Feed.parse(await reply.text(),feedProtected))domains.add(name);
+    }
+    if(!Feed.plausible([...domains]))throw new Error('Daftar yang diunduh tidak wajar; daftar lama dipertahankan.');
+    await chrome.storage.local.set({threatFeedData:[...domains].join(' '),threatFeedMeta:{count:domains.size,updatedAt:Date.now(),error:null}});
+    feedCache=domains;
+  }catch(error){
+    const {threatFeedMeta}=await chrome.storage.local.get('threatFeedMeta');
+    await chrome.storage.local.set({threatFeedMeta:{count:threatFeedMeta?.count||0,updatedAt:threatFeedMeta?.updatedAt||null,error:error.message}});
+  }
+}
+async function checkFeed(tabId,value){
+  const url=webUrl(value);if(!url)return;
+  const current=await settings();if(!current.enabled||!current.phishing||!current.threatFeed)return;
+  const name=new URL(url).hostname.toLowerCase();
+  if(C.isEssentialSite(name)||current.excludedSites.some(d=>C.matchesHost(name,d)))return;
+  if(!Feed.matches(await feedSet(),name))return;
+  if((await learning()).trusted.includes(ML.site(url)))return;
+  const {feedBypass=[]}=await chrome.storage.session.get('feedBypass');if(feedBypass.includes(name))return;
+  await chrome.tabs.update(tabId,{url:new URL('blocked.html?feed=1&url='+encodeURIComponent(url),pagesRoot).href});
+}
 async function handle(message,sender){
   if(!message||typeof message.type!=='string')throw new Error('Pesan tidak valid.');
   if(message.type==='page_policy'){
-    const name=senderHost(sender);if(!name)throw new Error('Halaman tidak didukung.');const value=await settings();return C.pagePolicy(License&&!await License.allowed()?{...value,enabled:false}:value,name,S,name,await riskSignals(sender.tab?.id));
+    const name=senderHost(sender);if(!name)throw new Error('Halaman tidak didukung.');const value=await settings();return C.pagePolicy(value,name,S,name,await riskSignals(sender.tab?.id));
   }
   if(message.type==='page_signals'){if(!sender.tab||!senderHost(sender))throw new Error('Pengirim halaman tidak valid.');return riskSignals(sender.tab.id);}
   // A page can only make its own tab stricter; it cannot relax any protection.
@@ -107,11 +138,6 @@ async function handle(message,sender){
   if(message.type==='ml_import')return serial(async()=>{const next=ML.importFeedback(await learning(),message.data);await chrome.storage.local.set({mlLearning:next});return mlStatus();});
   if(message.type==='ml_forget')return serial(async()=>{const s=await learning(),name=String(message.site||'');s.trusted=s.trusted.filter(v=>v!==name);s.reported=s.reported.filter(v=>v!==name);await chrome.storage.local.set({mlLearning:s});return mlStatus();});
   if(message.type==='ml_reset')return serial(async()=>{await chrome.storage.local.set({mlLearning:ML.freshState()});return mlStatus();});
-  if(message.type==='license_status')return License.status();
-  if(message.type==='license_check')return License.check();
-  if(message.type==='license_activate')return License.activate(message.code);
-  if(message.type==='license_order')return License.order(message.plan);
-  if(message.type==='license_poll_order')return License.pollOrder();
   if(message.type==='site_profile'||message.type==='site_profile_delete')return serial(async()=>{
     const name=C.siteScope(message.host),current=await settings();const next={...current,siteProfiles:current.siteProfiles.filter(p=>p.host!==name),sitePopups:current.sitePopups.filter(p=>C.siteScope(p.host)!==name)};
     if(message.type==='site_profile')next.siteProfiles.push({host:name,settings:C.profileSettings(message.settings)});
@@ -124,10 +150,7 @@ async function handle(message,sender){
     if(message.choice!=='default')current.sitePopups.push({host:name,block:message.choice==='block'});
     await apply(C.normalize(current));return {};
   });
-  if(message.type==='desktop_status')return Desktop.status();
-  if(message.type==='desktop_pair')return Desktop.pair();
-  if(message.type==='desktop_sync')return Desktop.sync();
-  if(message.type==='desktop_unpair')return Desktop.unpair();
+  if(message.type==='threat_bypass')return serial(async()=>{const url=webUrl(message.url);if(!url)throw new Error('URL tidak valid.');const name=new URL(url).hostname.toLowerCase(),{feedBypass=[]}=await chrome.storage.session.get('feedBypass');await chrome.storage.session.set({feedBypass:[...new Set([...feedBypass,name])].slice(-200)});return {};});
   if(message.type==='page_diagnostics'){
     if(!Number.isInteger(message.tabId))throw new Error('Tab tidak valid.');
     const page=await chrome.tabs.sendMessage(message.tabId,{type:'page_diagnostics'},{frameId:0});if(!page?.ok)throw new Error('Muat ulang halaman situs terlebih dahulu.');
@@ -139,9 +162,9 @@ async function handle(message,sender){
     if(Number.isInteger(tabId)&&tabId>=0){const count=await counters(tabId);for(const d of Object.values(count.documents)){stats.hidden+=d.hidden;stats.popups+=d.popups;}
       try{const matched=await chrome.declarativeNetRequest.getMatchedRules({tabId});stats.network=matched.rulesMatchedInfo.filter(x=>['ads','trackers'].includes(x.rule.rulesetId)||x.rule.ruleId>=200000).length;}catch{}
     }
-    return {settings:value,stats,workerVersion:WORKER_BUILD,profileProtocol:1,ruleCount:S.ads.length+S.trackers.length+value.customAds.length+value.threatDomains.length+value.threatUrls.length,lastError:(await chrome.storage.local.get('lastError')).lastError||null};
+    return {settings:value,stats,workerVersion:WORKER_BUILD,profileProtocol:1,threatFeed:(await chrome.storage.local.get('threatFeedMeta')).threatFeedMeta||null,ruleCount:F.meta.networkRules+value.customAds.length+value.threatDomains.length+value.threatUrls.length,lastError:(await chrome.storage.local.get('lastError')).lastError||null};
   }
-  if(message.type==='patch')return serial(async()=>{const current=await settings();const next=C.normalize({...current,...message.patch});try{await apply(next);}catch(error){try{await apply(current);}catch{}throw error;}return {settings:next};});
+  if(message.type==='patch')return serial(async()=>{const current=await settings();const next=C.normalize({...current,...message.patch});try{await apply(next);}catch(error){try{await apply(current);}catch{}throw error;}if(next.threatFeed&&!current.threatFeed)refreshFeed().catch(()=>{});return {settings:next};});
   if(message.type==='exclude')return serial(async()=>{const current=await settings(),name=C.host(message.host);current.excludedSites=message.excluded?[...current.excludedSites,name]:current.excludedSites.filter(d=>!C.matchesHost(name,d));await apply(C.normalize(current));return {};});
   if(message.type==='start_picker'){
     if(!Number.isInteger(message.tabId))throw new Error('Tab tidak valid.');
@@ -166,7 +189,8 @@ const bootstrap=details=>serial(async()=>{try{
   await chrome.storage.local.remove('lastError');
 }catch(error){await chrome.storage.local.set({lastError:error.message});}});
 chrome.runtime.onInstalled.addListener(bootstrap);chrome.runtime.onStartup.addListener(bootstrap);
-if(Desktop){chrome.runtime.onInstalled.addListener(()=>Desktop.bootstrap().catch(()=>{}));chrome.runtime.onStartup.addListener(()=>Desktop.bootstrap().catch(()=>{}));}
-if(License){chrome.runtime.onInstalled.addListener(()=>License.bootstrap().catch(()=>{}));chrome.runtime.onStartup.addListener(()=>License.bootstrap().catch(()=>{}));}
+const startFeed=async()=>{if(!chrome.alarms)return;await chrome.alarms.create('threat-feed',{delayInMinutes:Feed.PERIOD_MINUTES,periodInMinutes:Feed.PERIOD_MINUTES});const {threatFeedMeta}=await chrome.storage.local.get('threatFeedMeta');if(!threatFeedMeta?.updatedAt||Date.now()-threatFeedMeta.updatedAt>Feed.PERIOD_MINUTES*60000)await refreshFeed();};
+chrome.runtime.onInstalled.addListener(()=>{startFeed().catch(()=>{});});chrome.runtime.onStartup.addListener(()=>{startFeed().catch(()=>{});});
+if(chrome.alarms)chrome.alarms.onAlarm.addListener(alarm=>{if(alarm.name==='threat-feed')refreshFeed().catch(()=>{});});
 chrome.tabs.onRemoved.addListener(id=>{chrome.storage.session.remove(['tab-'+id,'picker-'+id,'risk-'+id]).catch(()=>{});});
-if(chrome.tabs.onUpdated)chrome.tabs.onUpdated.addListener((id,change)=>{if(change.url)serial(async()=>syncProfileTabs(await settings())).catch(error=>chrome.storage.local.set({lastError:error.message}));});
+if(chrome.tabs.onUpdated)chrome.tabs.onUpdated.addListener((id,change)=>{if(change.url)checkFeed(id,change.url).catch(error=>chrome.storage.local.set({lastError:error.message}));if(change.url)serial(async()=>syncProfileTabs(await settings())).catch(error=>chrome.storage.local.set({lastError:error.message}));});
