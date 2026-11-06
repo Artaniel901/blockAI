@@ -1,4 +1,4 @@
-# blockAI Lite 0.12.3
+# blockAI Lite 0.13.0
 
 Seluruh file yang dibutuhkan untuk menjalankan **blockAI Lite** berada di dalam folder `blockAI-lite`.
 
@@ -7,6 +7,14 @@ Seluruh file yang dibutuhkan untuk menjalankan **blockAI Lite** berada di dalam 
 2. Klik **Reload (↻)** pada kartu **blockAI Lite**, lalu **Refresh (F5)** halaman yang sedang dibuka.
 
 Pengaturan dan daftar "Situs ini aman" tetap tersimpan selama folder ekstensinya sama. Kalau memuat folder lain lewat **Load unpacked**, Chrome menganggapnya ekstensi baru dan data itu tidak ikut pindah.
+
+## Yang Baru di 0.13.0
+- Daftar blokir jauh lebih besar: 18.789 aturan jaringan dan 94.306 domain dari EasyList, EasyPrivacy, ABPindo (Indonesia), serta List-KR dan YousList (Korea), ditambah aturan penyembunyian iklan untuk 2.619 situs. Daftar ini ikut terpasang di ekstensi, jadi pembaruannya perlu build ulang (`tools/build-filters.cjs`).
+- Bank, dompet digital, gateway pembayaran, dan situs pemerintah tidak pernah difilter oleh daftar tersebut.
+- Daftar ancaman otomatis: daftar domain phishing dan malware publik diunduh setiap 12 jam. Hanya daftar itu yang diunduh; riwayat browsing tidak dikirim ke mana pun. Fitur ini bisa dimatikan di pengaturan lewat "Daftar ancaman otomatis".
+- Merek Korea ditambahkan: Naver, Kakao, Toss, KB, Shinhan, Woori, Hana, NH, dan Coupang.
+- Model ML dilatih ulang dengan data lebih luas, ditambah aturan nama domain peniru merek.
+- Regex deteksi adblock diperbaiki, dan sisa kode lisensi serta desktop yang tidak terpakai dihapus.
 
 ## Yang Baru di 0.12.3
 - Peringatan phishing untuk merek Indonesia: BCA, BRI, Bank Mandiri, BNI, BSI, DANA, OVO, GoPay, Tokopedia, dan Shopee.

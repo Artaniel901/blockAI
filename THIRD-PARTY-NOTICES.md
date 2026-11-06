@@ -1,8 +1,30 @@
+# Third-party notices — blockAI Lite
+
+## Bundled filter data (since 0.13.0)
+
+`rules/ads.json`, `rules/trackers.json` and `data/filters.js` are generated from these lists. Share-alike and
+copyleft terms apply to the converted data if the extension is redistributed.
+
+- EasyList and EasyPrivacy, https://easylist.to/ — The EasyList authors, GPL-3.0 or CC BY-SA 3.0 (https://easylist.to/pages/licence.html).
+- ABPindo, https://github.com/ABPindo/indonesianadblockrules — GPL-3.0 or CC BY-SA 3.0.
+- List-KR, https://github.com/List-KR/List-KR — GPL-3.0.
+- YousList, https://github.com/yous/YousList — CC BY 4.0.
+
+## Threat lists downloaded at runtime (since 0.13.0)
+
+- malware-filter phishing-filter and urlhaus-filter, https://gitlab.com/malware-filter — filters under CC BY-SA 4.0, built from URLhaus, OpenPhish and other sources named in those projects.
+
+## Training data for the bundled model (since 0.13.0)
+
+- PhiUSIIL, Prasad and Chandra (2024), https://doi.org/10.1016/j.cose.2023.103545 — CC BY 4.0.
+- Tranco top sites, https://tranco-list.eu.
+- The malware-filter lists above.
+
 # Reference acknowledgements — blockAI 0.4.0
 
 The following projects were reviewed as functional references on 2026-10-14.
-The runtime changes are independently written blockAI implementations; no upstream
-source files, icons, or filter collections are bundled or downloaded at runtime.
+The runtime changes are independently written blockAI implementations; no source files or
+icons from these reference projects are bundled.
 
 ## Pusu AdBlocker — Pusu / pusucip25 and Hermes Agent
 

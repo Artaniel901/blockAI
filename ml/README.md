@@ -61,3 +61,13 @@ injects one file path only once per frame) and the replay buffer. Run `npm test`
 
 Training reads the local CSV only and never visits the listed URLs. A domain-grouped split is not a temporal or
 live-site evaluation; the score is not a calibrated probability, and false positives/negatives remain possible.
+
+## Dataset gabungan (sejak 0.13.0)
+
+Model bawaan dilatih dari `combined.csv`, gabungan PhiUSIIL, Tranco, dan daftar ancaman malware-filter:
+
+```powershell
+node .\ml\build-dataset.cjs <phiusiil.csv> <tranco-top-1m.csv> <combined.csv> <phishing-domains.txt> <urlhaus-domains.txt>
+```
+
+Dataset disimpan di luar folder ekstensi. Replay hanya memakai baris yang sudah diprediksi benar oleh model.
