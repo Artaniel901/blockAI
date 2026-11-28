@@ -1,0 +1,33 @@
+/* blockAI design tokens. Shared by the extension pages and the Windows companion prototype.
+   Change values here; components read only these variables. */
+:root{
+  color-scheme:dark;
+  /* Ground and surfaces: midnight graphite, three clear steps */
+  --bg-0:#0a0e14;--bg-1:#10161f;--bg-2:#161e2a;--bg-3:#1d2735;--bg-inset:#0d121a;
+  --line:#243142;--line-strong:#33445c;
+  /* Text: ink-2 >= 7:1 and ink-3 >= 4.5:1 on bg-1 */
+  --ink:#e6edf5;--ink-2:#a9b6c6;--ink-3:#8292a6;
+  /* Identity and primary action */
+  --cyan:#38d6f5;--cyan-strong:#7ee6fa;--cyan-ink:#03171d;--cyan-soft:rgba(56,214,245,.12);--cyan-line:rgba(56,214,245,.38);
+  /* States: always paired with an icon and words */
+  --ok:#3ddc97;--ok-soft:rgba(61,220,151,.12);--ok-line:rgba(61,220,151,.36);
+  --warn:#f5b544;--warn-soft:rgba(245,181,68,.12);--warn-line:rgba(245,181,68,.4);
+  --bad:#ff7272;--bad-soft:rgba(255,114,114,.12);--bad-line:rgba(255,114,114,.42);
+  --off:#7c8a9c;--off-soft:rgba(124,138,156,.12);
+  /* Type */
+  --font-ui:"Segoe UI Variable Text","Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif;
+  --font-num:Bahnschrift,"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+  --font-mono:"Cascadia Mono","Cascadia Code",Consolas,ui-monospace,monospace;
+  --t-11:.6875rem;--t-12:.75rem;--t-13:.8125rem;--t-14:.875rem;--t-16:1rem;--t-18:1.125rem;--t-20:1.25rem;--t-26:1.625rem;--t-34:2.125rem;
+  /* Space (4px base) */
+  --s-1:4px;--s-2:8px;--s-3:12px;--s-4:16px;--s-5:20px;--s-6:24px;--s-8:32px;--s-10:40px;--s-12:48px;
+  /* Shape */
+  --r-1:6px;--r-2:10px;--r-3:14px;--chamfer:9px;
+  /* Elevation: offset + soft blur, never a zero-offset halo */
+  --e-1:0 1px 0 rgba(255,255,255,.035) inset,0 6px 18px -10px rgba(0,0,0,.7);
+  --e-2:0 1px 0 rgba(255,255,255,.045) inset,0 14px 34px -16px rgba(0,0,0,.8);
+  /* Motion */
+  --dur-1:120ms;--dur-2:200ms;--dur-3:320ms;--ease:cubic-bezier(.2,.8,.2,1);
+  --focus:0 0 0 2px var(--bg-0),0 0 0 4px var(--cyan);
+}
+@media (prefers-reduced-motion:reduce){:root{--dur-1:0ms;--dur-2:0ms;--dur-3:0ms}}

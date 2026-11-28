@@ -13,7 +13,8 @@ const ProfileUI=(()=>{
     get('site-profile-source').textContent=profile?(profile.host===scope?'Tersimpan: ':'Mengikuti profil: ')+profile.host:legacy?'Popup lama tersimpan; profil lengkap belum dibuat':'Mengikuti global';
     get('site-save').textContent=scope?'Simpan untuk '+scope:'Simpan profil';
     get('site-default').disabled=!(profile?.host===scope||legacy);
-    get('site-profile-note').textContent=!scope?'Buka situs HTTP/HTTPS untuk membuat profil.':!config.enabled?'Profil tersimpan; perlindungan utama sedang dijeda.':config.excludedSites.some(p=>C.matchesHost(name,p))?'Situs sedang dijeda. Aktifkan situs untuk menerapkan profil.':'Berlaku untuk '+scope+' dan subdomainnya. Mode Ketat membatasi jendela baru, termasuk login.';
+    const youtube=!!scope&&C.isYouTube(scope);
+    get('site-profile-note').textContent=!scope?'Buka situs HTTP/HTTPS untuk membuat profil.':!config.enabled?'Profil tersimpan; perlindungan utama sedang dijeda.':config.excludedSites.some(p=>C.matchesHost(name,p))?'Situs sedang dijeda. Aktifkan situs untuk menerapkan profil.':youtube?'Menyalakan Iklan atau Tracker di YouTube bisa memunculkan peringatan pemblokir iklan dari YouTube. Berlaku untuk '+scope+' dan subdomainnya.':'Berlaku untuk '+scope+' dan subdomainnya. Mode Ketat membatasi jendela baru, termasuk login.';
     if(dirty&&draftScope===scope)return;
     dirty=false;draftScope=scope;const value=C.effectiveSettings(config,name||'');
     for(const key of keys){const input=get('site-'+key);if(key==='popupMode')input.value=value[key];else input.checked=value[key];}

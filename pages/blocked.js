@@ -2,8 +2,9 @@
 // Controls for the automatic threat list. The address comes from the background worker, never from this page's URL:
 // any website can navigate to this page, so query parameters must not be able to offer a bypass.
 (async()=>{
-  if(new URLSearchParams(location.search).get('feed')!=='1')return;
   const send=value=>chrome.runtime.sendMessage(value);
+  // A redirect from the user's own threat list: count it in the local history (no address is known or stored).
+  if(new URLSearchParams(location.search).get('feed')!=='1'){send({type:'blocked_view'}).catch(()=>{});return;}
   const reply=await send({type:'threat_pending'});if(!reply?.ok||!reply.result?.url)return;
   const url=reply.result.url;
   document.getElementById('default-reason').hidden=true;

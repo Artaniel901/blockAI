@@ -1,16 +1,155 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pengaturan · blockAI</title><link rel="stylesheet" href="ui.css"></head><body class="options">
-<header><a class="brand" href="options.html"><img class="brand-logo" src="../icons/brand.svg" alt="blockAI" width="340" height="88"></a><span class="eyebrow">YOUR BROWSER. YOUR RULES.</span></header><main>
-<div class="intro"><div><div class="eyebrow">CONTROL CENTER</div><h1>Perlindungan, sesuai pilihan Anda.</h1><p>Atur filter, pengecualian, dan pemeriksaan tautan dalam satu tempat.</p></div><div class="summary"><strong id="rule-count">—</strong>domain/URL dalam konfigurasi <p id="threat-status"></p></div></div>
-<div class="grid"><section class="card"><h2>Lapisan perlindungan</h2><p>Perubahan disimpan lokal pada profil browser ini.</p>
-<label class="toggle"><span>Perlindungan utama</span><input type="checkbox" data-setting="enabled"></label><label class="toggle"><span>Daftar ancaman otomatis</span><input type="checkbox" data-setting="threatFeed"></label><label class="toggle"><span>Iklan jaringan</span><input type="checkbox" data-setting="ads"></label><label class="toggle"><span>Tracker & analytics</span><input type="checkbox" data-setting="trackers"></label><label class="toggle"><span>Sembunyikan elemen iklan</span><input type="checkbox" data-setting="cosmetic"></label><label class="toggle"><span>Popup mengganggu</span><input type="checkbox" data-setting="popups"></label><label class="toggle"><span>Link Guard</span><input type="checkbox" data-setting="phishing"></label><label class="toggle"><span>Sembunyikan banner cookie<small>Tidak menerima atau menolak cookie untuk Anda.</small></span><input type="checkbox" data-setting="hideCookieBanners"></label><label class="toggle"><span>Mode ketat otomatis untuk situs berisiko<small>Jika URL halaman cocok dengan daftar ancaman, aturan phishing, atau model ML lokal, iklan, tracker, dan popup diblokir ketat pada tab itu.</small></span><input type="checkbox" data-setting="autoRisk"></label><label class="toggle"><span>Mode aman otomatis untuk situs pemerintah & pembayaran<small>Pada domain pemerintah (.go.id, .gov) dan gateway pembayaran (Toss, Midtrans, Xendit, DOKU, Stripe, dll.), pemblokir popup dan penyembunyi elemen dimatikan agar login/pembayaran tidak rusak. Link Guard tetap aktif.</small></span><input type="checkbox" data-setting="autoGov"></label>
-<label for="mode">Mode popup & sensitivitas tautan</label><select id="mode"><option value="balanced">Seimbang — izinkan popup setelah klik pengguna</option><option value="strict">Ketat — hentikan semua window.open untuk jendela baru</option></select><div id="settings-status" class="status-line" role="status"></div></section>
-<section class="card"><h2>Periksa sebuah tautan (Aturan + ML PhiUSIIL)</h2><p>Pemeriksaan lokal terhadap daftar ancaman, indikator URL, dan model Machine Learning PhiUSIIL. Tautan tidak dibuka atau dikirim ke server.</p><form id="check-form"><label for="check-url">URL yang ingin diperiksa</label><div class="row"><input type="url" id="check-url" placeholder="https://contoh.com/login" required><button class="power-button" type="submit">Periksa</button></div></form><div id="check-result" class="check-result" role="status"></div><div class="notice">Menggunakan aturan Link Guard dan model regresi logistik lokal yang dilatih dari dataset UCI PhiUSIIL (235.795 URL, CC BY 4.0). Hasil “aman” bukan jaminan mutlak.</div></section>
-<section class="card"><h2>Pengecualian per situs</h2><p>Satu domain per baris. Domain dan subdomainnya dijeda untuk iklan, tracker, dan popup. Link Guard tetap aktif.</p><textarea id="excluded" aria-label="Daftar pengecualian" placeholder="contoh.com"></textarea><div class="actions"><button id="save-excluded" class="power-button">Simpan pengecualian</button></div><div id="excluded-status" class="status-line" role="status"></div></section>
-<section class="card"><h2>Domain iklan tambahan</h2><p>Mendukung domain biasa, hosts, serta pola sederhana <code>||domain^</code>. Filter EasyList yang lebih kompleks tidak dikonversi.</p><textarea id="custom-ads" aria-label="Domain iklan tambahan" placeholder="ads.contoh.com"></textarea><div class="actions"><button id="save-ads" class="power-button">Simpan daftar</button><button id="import-ads" class="secondary">Impor TXT</button><input type="file" id="ads-file" accept=".txt,.list,.hosts" hidden></div><div id="ads-status" class="status-line" role="status"></div></section>
-<section class="card full"><h2>Daftar ancaman phishing</h2><p>Impor dari sumber yang Anda percaya. Domain memblokir seluruh host dan subdomain; URL lengkap hanya memblokir URL persis tersebut agar layanan hosting bersama tidak seluruhnya diblokir. Batas: 1.000 domain dan 500 URL.</p><textarea id="threats" aria-label="Daftar ancaman" placeholder="phishing.contoh.com&#10;https://situs-contoh.com/halaman-berbahaya"></textarea><div class="actions"><button id="save-threats" class="power-button">Simpan daftar ancaman</button><button id="import-threats" class="secondary">Impor TXT</button><input type="file" id="threat-file" accept=".txt,.list" hidden></div><div id="threats-status" class="status-line" role="status"></div><div class="notice">Belum ada feed ancaman aktif yang dibundel atau diperbarui otomatis. Tanpa impor daftar, Link Guard memberi peringatan heuristik pada tautan yang Anda klik; tidak menjamin deteksi phishing baru atau pemeriksaan semua navigasi.</div></section>
-<section class="card full"><h2>Aturan elemen pilihan Anda</h2><p>Format <code>domain##selector</code>. Gunakan “Pilih elemen” pada panel ekstensi untuk membuat aturan ini langsung dari halaman.</p><textarea id="cosmetics" aria-label="Aturan elemen" placeholder="contoh.com##.banner-iklan"></textarea><div class="actions"><button id="save-cosmetics" class="power-button">Simpan aturan</button></div><div id="cosmetics-status" class="status-line" role="status"></div></section></div>
-<div class="notice">Jika login, pembayaran, atau video terganggu, jeda filter pada situs tersebut atau gunakan mode Seimbang. Versi awal ini tidak menjamin pemblokiran seluruh iklan video, anti-adblock, popup, atau phishing. Muat ulang halaman setelah mengubah aturan jaringan.</div>
-<div class="actions"><button id="export" class="secondary">Ekspor konfigurasi JSON</button><button id="import-config" class="secondary">Impor konfigurasi JSON</button><input type="file" id="config-file" accept=".json" hidden><button id="reset" class="secondary">Kembalikan pengaturan awal</button></div><div id="global-status" class="status-line" role="status"></div>
-<section class="card desktop-card"><h2>Machine learning phishing lokal · belajar di perangkat</h2><p>Model regresi logistik bawaan (fitur nama domain, dilatih dari UCI PhiUSIIL CC BY 4.0) berjalan lokal tanpa mengunggah alamat. Model ini belajar dari pilihan Anda: <b>Situs ini aman</b> disimpan permanen dan tidak diperingatkan lagi, <b>Laporkan phishing</b> selalu diperingatkan, dan pilihan Lanjut/Keluar serta kunjungan rutin ikut menyesuaikan bobot model.</p><label class="toggle"><span>Aktifkan prediksi ML<small>Memerlukan Link Guard aktif. Memberi peringatan pada tautan dan halaman yang dibuka serta mengaktifkan pemblokiran ketat otomatis.</small></span><input type="checkbox" id="ml-enabled"></label><div id="ml-learning" class="status-line" role="status"></div><label for="ml-trusted">Situs yang Anda tandai aman</label><select id="ml-trusted" size="5"></select><label for="ml-reported">Situs yang Anda laporkan</label><select id="ml-reported" size="3"></select><div class="actions"><button id="ml-forget" class="secondary">Hapus situs terpilih</button><button id="ml-export" class="secondary">Ekspor ke ml/user-feedback.json</button><button id="ml-import-feedback" class="secondary">Impor data pembelajaran</button><button id="ml-reset-learning" class="secondary">Reset pembelajaran</button><input type="file" id="ml-feedback-file" accept=".json" hidden></div><div class="actions"><button id="ml-import" class="secondary">Impor model JSON kustom</button><button id="ml-remove" class="secondary">Reset ke model bawaan</button><input type="file" id="ml-file" accept=".json" hidden></div><div id="ml-status" class="status-line" role="status"></div><div class="notice">Ekstensi browser tidak dapat menulis langsung ke folder proyek. Simpan file ekspor sebagai <code>blockAI/ml/user-feedback.json</code>, lalu jalankan <code>ml/train.cjs --embed</code>: situs aman/laporan Anda menjadi data latih dan tertanam di model bawaan.</div></section>
-<section class="card desktop-card"><h2>Profil situs tersimpan</h2><p>Profil situs mengalahkan pengaturan global dan berlaku juga pada subdomain. Profil subdomain yang lebih spesifik diutamakan. Perlindungan utama yang dijeda tetap mengalahkan semua profil.</p><div id="saved-profiles"></div><div id="saved-profiles-status" role="status" aria-live="polite" class="status-line"></div></section>
-</main><script src="../data/seed.js"></script><script src="../core.js"></script><script src="../phishing-ml.js"></script><script src="options.js"></script><script src="ml-settings.js"></script><script src="profile-client.js"></script><script src="saved-profiles.js"></script></body></html>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pengaturan · blockAI</title><link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="ui.css"></head><body class="options">
+<div class="shell">
+<aside class="side">
+  <div class="brandline"><svg class="mark" aria-hidden="true"><use href="icons.svg#mark"/></svg><span class="wordmark">block<b>AI</b></span><span class="ver" id="version"></span></div>
+  <nav aria-label="Bagian pengaturan">
+    <a href="#ringkasan"><svg class="icon" aria-hidden="true"><use href="icons.svg#home"/></svg>Ringkasan</a>
+    <a href="#perlindungan"><svg class="icon" aria-hidden="true"><use href="icons.svg#layers"/></svg>Perlindungan</a>
+    <a href="#aturan"><svg class="icon" aria-hidden="true"><use href="icons.svg#globe"/></svg>Aturan situs</a>
+    <a href="#daftar"><svg class="icon" aria-hidden="true"><use href="icons.svg#list"/></svg>Daftar filter</a>
+    <a href="#periksa"><svg class="icon" aria-hidden="true"><use href="icons.svg#link"/></svg>Periksa tautan</a>
+    <a href="#ml"><svg class="icon" aria-hidden="true"><use href="icons.svg#chip"/></svg>Model ML</a>
+    <a href="#data"><svg class="icon" aria-hidden="true"><use href="icons.svg#archive"/></svg>Data &amp; cadangan</a>
+  </nav>
+  <p class="foot">Semua analisis berjalan di perangkat ini. Tidak ada telemetri.</p>
+</aside>
+<main class="content">
+
+<section class="section" id="ringkasan" aria-labelledby="h-ringkasan" style="padding-top:0">
+  <div class="page-head"><div><h1 id="h-ringkasan">Ringkasan perlindungan</h1><p>Status lapisan di browser ini dan apa yang dicatat blockAI secara lokal.</p></div>
+    <div class="actions" style="margin:0"><button id="refresh-stats" class="btn btn-sm" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#refresh"/></svg>Muat ulang</button></div></div>
+  <div class="overview">
+    <div class="plate" id="overview-plate"><div class="plate-in">
+      <div class="status"><span class="state-icon" aria-hidden="true"><svg class="icon icon-20"><use id="overview-icon" href="icons.svg#shield"/></svg></span><h2 id="overview-title" style="font-size:var(--t-20)">Memuat…</h2><p class="summary" id="overview-summary"></p></div>
+      <ul class="rail" id="global-rail" style="--n:6" aria-label="Lapisan perlindungan untuk situs tanpa profil">
+        <li data-layer="network" data-state="off"><span class="seg"></span><span class="lab">Jaringan</span></li>
+        <li data-layer="cosmetic" data-state="off"><span class="seg"></span><span class="lab">Elemen</span></li>
+        <li data-layer="popups" data-state="off"><span class="seg"></span><span class="lab">Popup</span></li>
+        <li data-layer="links" data-state="off"><span class="seg"></span><span class="lab">Tautan</span></li>
+        <li data-layer="ml" data-state="off"><span class="seg"></span><span class="lab">ML</span></li>
+        <li data-layer="feed" data-state="off"><span class="seg"></span><span class="lab">Ancaman</span></li>
+        </ul>
+      <dl class="kv"><dt>Aturan aktif</dt><dd><span id="rule-count" class="num">—</span> aturan jaringan dan domain</dd><dt>Daftar ancaman</dt><dd id="threat-status">—</dd></dl>
+    </div></div>
+    <div class="table-wrap"><table class="data" id="totals" aria-describedby="network-note">
+      <caption class="sr-only">Jumlah hari ini dan tujuh hari terakhir</caption>
+      <thead><tr><th scope="col">Ukuran</th><th scope="col" class="n">Hari ini</th><th scope="col" class="n">7 hari</th></tr></thead>
+      <tbody id="totals-body"><tr><td colspan="3" class="empty">Memuat riwayat…</td></tr></tbody></table></div>
+  </div>
+  <p class="limits" id="network-note" style="margin-top:var(--s-3)"></p>
+  <div id="log-off" class="banner is-warn" hidden style="margin-top:var(--s-4)"><svg class="icon icon-20" aria-hidden="true"><use href="icons.svg#info"/></svg><div><strong>Pencatatan riwayat dimatikan.</strong> Perlindungan tetap berjalan, tetapi tidak ada angka atau peristiwa baru yang disimpan. <button id="log-on" class="btn btn-sm" type="button" style="margin-left:6px">Aktifkan lagi</button></div></div>
+
+  <h3>Peristiwa terbaru</h3>
+  <div class="table-wrap"><table class="data" id="events">
+    <caption class="sr-only">Peringatan dan blokir terbaru, maksimal 100</caption>
+    <thead><tr><th scope="col">Waktu</th><th scope="col">Domain</th><th scope="col">Kejadian</th><th scope="col">Alasan</th></tr></thead>
+    <tbody id="events-body"><tr><td colspan="4" class="empty">Memuat…</td></tr></tbody></table></div>
+
+  <details class="disclosure" style="margin-top:var(--s-4)"><summary><svg class="icon chev" aria-hidden="true"><use href="icons.svg#chev"/></svg>Rincian per hari</summary><div class="body">
+    <div class="table-wrap"><table class="data"><thead><tr><th scope="col">Tanggal</th><th scope="col" class="n">Elemen</th><th scope="col" class="n">Popup</th><th scope="col" class="n">Peringatan</th><th scope="col" class="n">Diblokir</th><th scope="col" class="n">Halaman berisiko</th></tr></thead><tbody id="days-body"></tbody></table></div></div></details>
+
+  <div class="panel" style="margin-top:var(--s-6)">
+    <label class="toggle"><span><span>Catat aktivitas di perangkat ini</span><small id="retention-note">Disimpan di profil browser ini saja. Hanya nama domain yang dicatat, tanpa alamat lengkap, isi formulir, password, atau PIN.</small></span><input type="checkbox" data-setting="activityLog"></label>
+    <div class="actions"><button id="clear-stats" class="btn btn-danger btn-sm" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#trash"/></svg>Hapus riwayat</button></div>
+    <div id="stats-status" class="status-line" role="status" aria-live="polite"></div>
+  </div>
+</section>
+
+<section class="section" id="perlindungan" aria-labelledby="h-perlindungan">
+  <h2 id="h-perlindungan">Lapisan perlindungan</h2><p class="lead">Berlaku untuk situs tanpa profil khusus. Perubahan disimpan di profil browser ini.</p>
+  <div class="cols">
+    <div class="panel">
+      <label class="toggle"><span><span>Perlindungan utama</span><small>Mematikan ini menjeda semua lapisan di semua situs.</small></span><input type="checkbox" data-setting="enabled"></label>
+      <label class="toggle"><span><span>Iklan jaringan</span></span><input type="checkbox" data-setting="ads"></label>
+      <label class="toggle"><span><span>Tracker &amp; analytics</span></span><input type="checkbox" data-setting="trackers"></label>
+      <label class="toggle"><span><span>Sembunyikan elemen iklan</span></span><input type="checkbox" data-setting="cosmetic"></label>
+      <label class="toggle"><span><span>Popup mengganggu</span></span><input type="checkbox" data-setting="popups"></label>
+      <label class="toggle"><span><span>Link Guard</span><small>Peringatan sebelum membuka tautan atau unduhan mencurigakan.</small></span><input type="checkbox" data-setting="phishing"></label>
+      <label class="toggle"><span><span>Sembunyikan banner cookie</span><small>Tidak menerima atau menolak cookie untuk Anda.</small></span><input type="checkbox" data-setting="hideCookieBanners"></label>
+    </div>
+    <div class="panel">
+      <label class="toggle"><span><span>Daftar ancaman otomatis</span><small>Mengunduh daftar domain phishing dan malware publik setiap 12 jam. Riwayat browsing tidak dikirim.</small></span><input type="checkbox" data-setting="threatFeed"></label>
+      <label class="toggle"><span><span>Mode ketat otomatis untuk situs berisiko</span><small>Jika alamat halaman cocok dengan daftar ancaman, aturan phishing, atau model ML lokal, iklan, tracker, dan popup diblokir ketat di tab itu.</small></span><input type="checkbox" data-setting="autoRisk"></label>
+      <label class="toggle"><span><span>Mode aman otomatis untuk pemerintah &amp; pembayaran</span><small>Di domain pemerintah (.go.id, .gov) dan gateway pembayaran (Toss, Midtrans, Xendit, DOKU, Stripe, dll.), pemblokir popup dan penyembunyi elemen dimatikan agar login dan pembayaran tidak rusak. Link Guard tetap aktif.</small></span><input type="checkbox" data-setting="autoGov"></label>
+      <label class="field-label" for="mode">Mode popup &amp; sensitivitas tautan</label>
+      <select id="mode"><option value="balanced">Seimbang: izinkan popup setelah klik</option><option value="strict">Ketat: hentikan semua jendela baru</option></select>
+      <div id="settings-status" class="status-line" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="banner" style="margin-top:var(--s-5)"><svg class="icon icon-20" aria-hidden="true"><use href="icons.svg#info"/></svg><div>Jika login, pembayaran, atau video terganggu, jeda situs itu dari panel ekstensi atau pakai mode Seimbang. blockAI tidak menjamin semua iklan video, anti-adblock, popup, atau phishing terblokir. Muat ulang halaman setelah mengubah aturan jaringan.</div></div>
+</section>
+
+<section class="section" id="aturan" aria-labelledby="h-aturan">
+  <h2 id="h-aturan">Aturan situs</h2><p class="lead">Pengecualian, profil per situs, dan elemen yang Anda pilih sendiri.</p>
+  <div class="cols">
+    <div class="panel"><h3>Situs yang dijeda</h3><p>Satu domain per baris. Iklan, tracker, dan popup tidak disaring di domain dan subdomainnya. Link Guard tetap aktif.</p>
+      <textarea id="excluded" aria-label="Daftar situs yang dijeda" placeholder="contoh.com"></textarea>
+      <div class="actions"><button id="save-excluded" class="btn btn-primary" type="button">Simpan pengecualian</button></div><div id="excluded-status" class="status-line" role="status" aria-live="polite"></div></div>
+    <div class="panel"><h3>Aturan elemen pilihan Anda</h3><p>Format <code>domain##selector</code>. Tombol “Pilih elemen” di panel ekstensi membuat aturan ini langsung dari halaman.</p>
+      <textarea id="cosmetics" aria-label="Aturan elemen" placeholder="contoh.com##.banner-iklan"></textarea>
+      <div class="actions"><button id="save-cosmetics" class="btn btn-primary" type="button">Simpan aturan</button></div><div id="cosmetics-status" class="status-line" role="status" aria-live="polite"></div></div>
+  </div>
+  <div class="panel" style="margin-top:var(--s-6)"><h3>Profil situs tersimpan</h3><p>Profil situs mengalahkan pengaturan global dan berlaku juga di subdomain. Profil subdomain yang lebih spesifik diutamakan. Perlindungan utama yang dijeda tetap mengalahkan semua profil.</p>
+    <div id="saved-profiles"></div><div id="saved-profiles-status" role="status" aria-live="polite" class="status-line"></div></div>
+</section>
+
+<section class="section" id="daftar" aria-labelledby="h-daftar">
+  <h2 id="h-daftar">Daftar filter</h2><p class="lead">Daftar EasyList, EasyPrivacy, ABPindo, List-KR, dan YousList ikut terpasang di ekstensi dan hanya berubah saat ekstensi diperbarui. Daftar di bawah ini milik Anda sendiri.</p>
+  <div class="cols">
+    <div class="panel"><h3>Domain iklan tambahan</h3><p>Domain biasa, format hosts, atau pola <code>||domain^</code>. Filter EasyList yang lebih rumit tidak dikonversi.</p>
+      <textarea id="custom-ads" aria-label="Domain iklan tambahan" placeholder="ads.contoh.com"></textarea>
+      <div class="actions"><button id="save-ads" class="btn btn-primary" type="button">Simpan daftar</button><button id="import-ads" class="btn" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#upload"/></svg>Impor TXT</button><input type="file" id="ads-file" accept=".txt,.list,.hosts" hidden></div>
+      <div id="ads-status" class="status-line" role="status" aria-live="polite"></div></div>
+    <div class="panel"><h3>Daftar ancaman Anda</h3><p>Domain memblokir host dan subdomainnya. URL lengkap hanya memblokir URL itu saja, agar layanan hosting bersama tidak ikut terblokir. Batas 1.000 domain dan 500 URL.</p>
+      <textarea id="threats" aria-label="Daftar ancaman" placeholder="phishing.contoh.com&#10;https://situs-contoh.com/halaman-berbahaya"></textarea>
+      <div class="actions"><button id="save-threats" class="btn btn-primary" type="button">Simpan daftar ancaman</button><button id="import-threats" class="btn" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#upload"/></svg>Impor TXT</button><input type="file" id="threat-file" accept=".txt,.list" hidden></div>
+      <div id="threats-status" class="status-line" role="status" aria-live="polite"></div></div>
+  </div>
+</section>
+
+<section class="section" id="periksa" aria-labelledby="h-periksa">
+  <h2 id="h-periksa">Periksa sebuah tautan</h2><p class="lead">Memeriksa alamat terhadap daftar ancaman, aturan Link Guard, dan model ML lokal. Tautan tidak dibuka dan tidak dikirim ke server.</p>
+  <div class="panel"><form id="check-form"><label class="field-label" for="check-url" style="margin-top:0">Alamat yang ingin diperiksa</label><div class="row"><input type="url" id="check-url" placeholder="https://contoh.com/login" required><button class="btn btn-primary" type="submit">Periksa</button></div></form>
+    <div id="check-result" class="check-result" role="status" aria-live="polite"></div></div>
+</section>
+
+<section class="section" id="ml" aria-labelledby="h-ml">
+  <h2 id="h-ml">Model ML phishing lokal</h2><p class="lead">Model regresi logistik bawaan, dengan fitur nama domain dan dilatih dari UCI PhiUSIIL (CC BY 4.0), berjalan tanpa mengunggah alamat. Model belajar dari pilihan Anda: <b>Situs ini aman</b> disimpan permanen, <b>Laporkan phishing</b> selalu diperingatkan, dan pilihan Lanjut/Keluar ikut menyesuaikan bobot.</p>
+  <div class="panel">
+    <label class="toggle"><span><span>Aktifkan prediksi ML</span><small>Memerlukan Link Guard aktif. Memberi peringatan pada tautan dan halaman, dan mengaktifkan mode ketat otomatis.</small></span><input type="checkbox" id="ml-enabled"></label>
+    <div id="ml-learning" class="status-line" role="status"></div>
+    <div class="ml-lists"><div><label class="field-label" for="ml-trusted">Situs yang Anda tandai aman</label><select id="ml-trusted" size="5"></select></div><div><label class="field-label" for="ml-reported">Situs yang Anda laporkan</label><select id="ml-reported" size="5"></select></div></div>
+    <div class="actions"><button id="ml-forget" class="btn" type="button">Hapus situs terpilih</button><button id="ml-export" class="btn" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#download"/></svg>Ekspor data pembelajaran</button><button id="ml-import-feedback" class="btn" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#upload"/></svg>Impor data pembelajaran</button><button id="ml-reset-learning" class="btn btn-danger" type="button">Reset pembelajaran</button><input type="file" id="ml-feedback-file" accept=".json" hidden></div>
+    <div class="actions"><button id="ml-import" class="btn btn-quiet" type="button">Impor model JSON kustom</button><button id="ml-remove" class="btn btn-quiet" type="button">Kembali ke model bawaan</button><input type="file" id="ml-file" accept=".json" hidden></div>
+    <div id="ml-status" class="status-line" role="status" aria-live="polite"></div>
+    <p class="limits">Ekstensi tidak bisa menulis ke folder proyek. Untuk menanamkan pilihan Anda ke model bawaan, simpan file ekspor sebagai <code>ml/user-feedback.json</code>, lalu jalankan <code>node ml/train.cjs --embed</code>.</p>
+  </div>
+</section>
+
+<section class="section" id="data" aria-labelledby="h-data">
+  <h2 id="h-data">Data &amp; cadangan</h2><p class="lead">Chrome mengikat data ekstensi pada ID-nya. Jika blockAI dimuat dari folder lain atau dipasang ulang, ID baru mulai kosong. Buat cadangan sebelum memindahkan folder atau komputer.</p>
+  <div class="cols">
+    <div class="panel"><h3>Identitas ekstensi</h3>
+      <dl class="kv"><dt>ID</dt><dd><code id="ext-id">—</code></dd><dt>Versi</dt><dd id="ext-version">—</dd><dt>Cara dipasang</dt><dd id="ext-install">—</dd><dt>Companion Windows</dt><dd><span id="companion-status">—</span> <button class="btn btn-quiet btn-sm" id="companion-retry" type="button">Periksa lagi</button></dd></dl>
+      <p class="limits" id="ext-note"></p></div>
+    <div class="panel"><h3>Buat cadangan lengkap</h3><p>Berisi pengaturan, profil situs, pengecualian, daftar Anda, aturan elemen, pembelajaran ML, situs aman dari daftar ancaman, dan model kustom. Daftar ancaman publik tidak ikut karena akan diunduh ulang.</p>
+      <label class="toggle"><span><span>Sertakan riwayat aktivitas</span><small>Angka harian dan nama domain peristiwa.</small></span><input type="checkbox" id="backup-activity" checked></label>
+      <div class="actions"><button id="backup-export" class="btn btn-primary" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#download"/></svg>Unduh cadangan</button></div>
+      <div id="backup-status" class="status-line" role="status" aria-live="polite"></div></div>
+  </div>
+  <div class="panel" style="margin-top:var(--s-6)"><h3>Pulihkan dari cadangan</h3><p>Pemulihan mengganti data sekarang dengan isi file. Data sebelum pemulihan disimpan agar bisa dibatalkan (3 terakhir). Hasilnya dibaca ulang dan dicocokkan sebelum dinyatakan berhasil.</p>
+    <div class="file-drop"><button id="restore-pick" class="btn" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#upload"/></svg>Pilih file cadangan…</button><input type="file" id="restore-file" accept=".json" hidden><span id="restore-file-name" class="limits"></span></div>
+    <div id="restore-preview" hidden style="margin-top:var(--s-4)">
+      <p id="restore-meta" class="limits" style="margin-bottom:var(--s-2)"></p>
+      <div class="table-wrap"><table class="data compare"><thead><tr><th scope="col">Bagian</th><th scope="col" class="n">Sekarang</th><th scope="col" class="n">Di cadangan</th></tr></thead><tbody id="restore-rows"></tbody></table></div>
+      <div class="actions"><button id="restore-apply" class="btn btn-primary" type="button">Pulihkan data ini</button><button id="restore-cancel" class="btn btn-quiet" type="button">Batal</button></div>
+    </div>
+    <div class="actions"><button id="restore-undo" class="btn" type="button" hidden><svg class="icon" aria-hidden="true"><use href="icons.svg#undo"/></svg><span id="restore-undo-label">Batalkan pemulihan terakhir</span></button></div>
+    <div id="restore-status" class="status-line" role="status" aria-live="polite"></div>
+  </div>
+  <details class="disclosure" style="margin-top:var(--s-6)"><summary><svg class="icon chev" aria-hidden="true"><use href="icons.svg#chev"/></svg>Pengaturan saja (format lama) dan reset</summary><div class="body">
+    <div class="actions"><button id="export" class="btn" type="button">Ekspor pengaturan JSON</button><button id="import-config" class="btn" type="button">Impor pengaturan JSON</button><input type="file" id="config-file" accept=".json" hidden><button id="reset" class="btn btn-danger" type="button">Kembalikan pengaturan awal</button></div>
+    <div id="global-status" class="status-line" role="status" aria-live="polite"></div></div></details>
+</section>
+</main></div>
+<script src="../data/seed.js"></script><script src="../core.js"></script><script src="../phishing-ml.js"></script><script src="../explain.js"></script><script src="options.js"></script><script src="ml-settings.js"></script><script src="profile-client.js"></script><script src="saved-profiles.js"></script><script src="activity.js"></script><script src="backup-ui.js"></script></body></html>

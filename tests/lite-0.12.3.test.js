@@ -45,6 +45,7 @@ test('a site marked safe still overrides brand warnings through the existing con
 test('page and isolated engine copies are identical and version strings agree',()=>{
   const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
   assert.equal(read('phishing-ml-page.js'),read('phishing-ml.js'));
-  const version=JSON.parse(read('manifest.json')).version;
-  assert.ok(read('background.js').includes(`WORKER_BUILD='${version}-lite'`));
+  // manifest.json is the only version source: the worker and the panel read it at runtime.
+  assert.match(read('background.js'),/WORKER_BUILD=chrome\.runtime\.getManifest\(\)\.version\+'-lite'/);
+  for(const page of ['pages/popup.html','pages/options.html'])assert.doesNotMatch(read(page),/v\d+\.\d+\.\d+/,page+' must not hard-code a version');
 });

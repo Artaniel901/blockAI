@@ -5,6 +5,9 @@
   // Registry-controlled government suffixes and essential payment gateways; matched only at a label boundary.
   const GOV_SUFFIXES=['go.id','mil.id','desa.id','gov','mil','gov.uk','gov.au','gov.sg','gov.my','gov.in','gov.br','gov.ph','go.th','go.jp','go.kr','gc.ca','gouv.fr','gob.mx','europa.eu'];
   const PAYMENT_HOSTS=['tosspayments.com','toss.im','midtrans.com','veritrans.co.id','xendit.co','doku.com','finpay.co.id','faspay.co.id','oyindonesia.com','nicepay.co.id','prismalink.co.id','espay.id','stripe.com','paypal.com','adyen.com','checkout.com','braintreegateway.com'];
+  // YouTube checks its own ad delivery and tells Free accounts that ad blockers are not allowed when its ads or ad
+  // measurement are blocked, rewritten, hidden or skipped. blockAI leaves all of that to YouTube's own player.
+  const YOUTUBE_HOSTS=['youtube.com','youtube-nocookie.com','youtubekids.com'];
   const SHORTENER_HOSTS=['bit.ly','bitly.com','s.id','tinyurl.com','t.co','lnkd.in','rb.gy','cutt.ly','is.gd','v.gd','rebrand.ly','shorturl.at','tiny.cc','ow.ly','buff.ly','linktr.ee','forms.gle','g.co','goo.gl','youtu.be','wa.me','t.me'];
   const REDIRECT_WRAPPERS=[
     {hosts:['google.com','youtube.com'],paths:['/url','/redirect'],params:['q','url']},
@@ -12,7 +15,7 @@
     {hosts:['linkedin.com'],paths:['/safety/go'],params:['url']},
     {hosts:['outlook.office.com','protection.outlook.com'],paths:null,params:['url']}
   ];
-  const DEFAULTS={enabled:true,ads:true,trackers:true,cosmetic:true,popups:true,phishing:true,hideCookieBanners:false,mlPhishing:true,autoGov:true,autoRisk:true,threatFeed:true,siteProfiles:[],sitePopups:[],mode:'balanced',strictPopupSites:['ovagames.com','idlixku.com'],excludedSites:[],customAds:[],threatDomains:[],threatUrls:[],cosmeticRules:[]};
+  const DEFAULTS={enabled:true,ads:true,trackers:true,cosmetic:true,popups:true,phishing:true,hideCookieBanners:false,mlPhishing:true,autoGov:true,autoRisk:true,threatFeed:true,activityLog:true,siteProfiles:[],sitePopups:[],mode:'balanced',strictPopupSites:['ovagames.com','idlixku.com'],excludedSites:[],customAds:[],threatDomains:[],threatUrls:[],cosmeticRules:[]};
   function host(value) {
     if(typeof value!=='string')throw new Error('Domain harus berupa teks.');
     const text=value.trim().toLowerCase();
@@ -40,6 +43,11 @@
   function isPaymentGateway(name){const h=String(name||'').toLowerCase().replace(/\.$/,'');return !!h&&PAYMENT_HOSTS.some(s=>matchesHost(h,s));}
   function isShortener(name){const h=String(name||'').toLowerCase().replace(/\.$/,'');return !!h&&SHORTENER_HOSTS.some(s=>matchesHost(h,s));}
   function isEssentialSite(name){return isGovernment(name)||isPaymentGateway(name);}
+  function isYouTube(name){const h=String(name||'').toLowerCase().replace(/\.$/,'');return !!h&&YOUTUBE_HOSTS.some(s=>matchesHost(h,s));}
+  // YouTube's ads stay untouched unless the user saved a YouTube site profile that switches Iklan or Tracker on.
+  // Global switches and automatic modes never turn them on there.
+  function youtubeChoice(settings,name){const s=profileFor(settings,name)?.settings||{};return {ads:s.ads===true,trackers:s.trackers===true};}
+  function youtubeAdHosts(settings){return (settings.siteProfiles||[]).filter(p=>isYouTube(p.host)&&p.settings.ads===true).map(p=>p.host);}
   function unwrapUrl(value,base){
     let current;try{current=new URL(value,base);}catch{return null;}
     for(let depth=0;depth<3;depth++){
@@ -65,11 +73,12 @@
       else if(settings.autoGov&&isPaymentGateway(name)){Object.assign(result,{popups:false,cosmetic:false,hideCookieBanners:false,popupMode:'balanced'});result.auto='payment';}
       else if(settings.autoRisk&&signals.risk){Object.assign(result,{ads:true,trackers:true,cosmetic:true,popups:true,phishing:true,popupMode:'strict'});result.auto='risk';}
     }
+    if(isYouTube(name))Object.assign(result,youtubeChoice(settings,name));
     return result;
   }
   function normalize(input={}){
     if(!input||typeof input!=='object'||Array.isArray(input))throw new Error('Konfigurasi harus berupa objek JSON.');
-    const out={...DEFAULTS};for(const key of ['enabled','ads','trackers','cosmetic','popups','phishing','hideCookieBanners','mlPhishing','autoGov','autoRisk','threatFeed'])if(typeof input[key]==='boolean')out[key]=input[key];
+    const out={...DEFAULTS};for(const key of ['enabled','ads','trackers','cosmetic','popups','phishing','hideCookieBanners','mlPhishing','autoGov','autoRisk','threatFeed','activityLog'])if(typeof input[key]==='boolean')out[key]=input[key];
     if(input.sitePopups!==undefined&&!Array.isArray(input.sitePopups))throw new Error('Pengaturan popup situs harus berupa daftar.');
     if((input.sitePopups||[]).length>300)throw new Error('Batas pengaturan popup: 300 situs.');
     const siteMap=new Map();for(const item of input.sitePopups||[]){if(!item||typeof item.block!=='boolean')throw new Error('Pengaturan popup situs tidak valid.');siteMap.set(host(item.host),item.block);}
@@ -93,19 +102,25 @@
     return out;
   }
   // Selectors from the regional lists, looked up by hostname so a page receives only its own site's rules.
-  function siteSelectors(seed,name){
-    const table=seed.siteCosmetic,out=[];if(!table)return out;
+  function siteSelectors(seed,name,topName=name,settings=null){
+    const table=seed.siteCosmetic,out=[],youtube=[name,topName].find(isYouTube);
+    if(!table||(youtube&&!(settings&&youtubeChoice(settings,youtube).ads)))return out;
     const parts=String(name||'').split('.');
     for(let i=0;i<parts.length-1;i++){const key=parts.slice(i).join('.');if(Object.hasOwn(table,key))out.push(...table[key]);}
     return out;
   }
-  function pagePolicy(settings,name,seed,topName=name,signals={}){
+  // ancestors: hostnames of the frame's ancestors, parent first (location.ancestorOrigins order).
+  function pagePolicy(settings,name,seed,topName=name,signals={},ancestors=[]){
     const effective=effectiveSettings(settings,topName,signals);
+    // A YouTube player embedded in another site counts as YouTube too, and so does every frame nested inside one.
+    // Such frames follow the nearest YouTube host's own choice.
+    const youtubeHost=[name,...(ancestors||[]),topName].find(isYouTube),youtube=!!youtubeHost;
+    if(youtube)Object.assign(effective,youtubeChoice(settings,youtubeHost));
     const filtered=settings.enabled&&!settings.excludedSites.some(d=>matchesHost(name,d)||matchesHost(topName,d));
     const popups=filtered&&effective.popups;
     const mode=settings.strictPopupSites.some(d=>matchesHost(name,d)||matchesHost(topName,d))?'strict':settings.mode;
-    return {filtered,auto:effective.auto,autoRisk:!!(settings.enabled&&settings.autoRisk),ads:filtered&&effective.ads,cosmetic:filtered&&effective.cosmetic,popups,security:settings.enabled&&effective.phishing,mlPhishing:settings.enabled&&effective.phishing&&effective.mlPhishing,mode,popupMode:effective.popupMode,hideCookieBanners:filtered&&effective.hideCookieBanners,
-      selectors:filtered?[...(effective.cosmetic?seed.cosmetic:[]),...(popups?seed.popups:[]),...(effective.hideCookieBanners?seed.cookies:[]),...(effective.cosmetic?settings.cosmeticRules.filter(r=>matchesHost(name,r.host)).map(r=>r.selector):[])]:[],
+    return {filtered,youtube,auto:effective.auto,autoRisk:!!(settings.enabled&&settings.autoRisk),ads:filtered&&effective.ads,cosmetic:filtered&&effective.cosmetic,popups,security:settings.enabled&&effective.phishing,mlPhishing:settings.enabled&&effective.phishing&&effective.mlPhishing,mode,popupMode:effective.popupMode,hideCookieBanners:filtered&&effective.hideCookieBanners,
+      selectors:filtered?[...(effective.cosmetic&&(!youtube||effective.ads)?seed.cosmetic:[]),...(popups?seed.popups:[]),...(effective.hideCookieBanners?seed.cookies:[]),...(effective.cosmetic?settings.cosmeticRules.filter(r=>matchesHost(name,r.host)).map(r=>r.selector):[])]:[],
       popupDomains:filtered?[...(effective.ads?seed.ads:[]),...(effective.trackers?seed.trackers:[]),...settings.customAds]:[],threatDomains:settings.enabled&&effective.phishing?settings.threatDomains:[],threatUrls:settings.enabled&&effective.phishing?settings.threatUrls:[]};
   }
   function regexEscape(value){return value.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
@@ -126,6 +141,21 @@
     if(settings.ads)for(const domain of settings.customAds)rules.push({id:id++,priority:10,action:{type:'block'},condition:{requestDomains:[domain],resourceTypes:SUBREQUESTS}});
     // Runtime observation found rotating third-party loaders on this site.
     if(settings.ads)rules.push({id:500000,priority:20,action:{type:'block'},condition:{initiatorDomains:['ovagames.com'],domainType:'thirdParty',excludedRequestDomains:['facebook.net','fbcdn.net','challenges.cloudflare.com'],resourceTypes:['script']}});
+    // YouTube pages, embedded players and their workers: above every ad/tracker rule (static 1-3, profiles up to 900),
+    // below threat blocking (2000+), so YouTube's ads and ad measurement reach its player unchanged.
+    // A saved YouTube profile with Iklan or Tracker on leaves these rules; its own profile rules then apply.
+    const youtubeOn=(settings.siteProfiles||[]).filter(p=>isYouTube(p.host)).map(p=>({host:p.host,...youtubeChoice(settings,p.host)}));
+    const optedIn=youtubeOn.filter(p=>p.ads||p.trackers).map(p=>p.host);
+    rules.push({id:500001,priority:1000,action:{type:'allowAllRequests'},condition:{requestDomains:YOUTUBE_HOSTS,...(optedIn.length?{excludedRequestDomains:optedIn}:{}),resourceTypes:['main_frame','sub_frame']}});
+    rules.push({id:500002,priority:1000,action:{type:'allow'},condition:{initiatorDomains:YOUTUBE_HOSTS,...(optedIn.length?{excludedInitiatorDomains:optedIn}:{}),resourceTypes:SUBREQUESTS}});
+    // Inside an opted-in host, whatever the profile leaves off keeps passing the static lists (priority 1-3),
+    // while the profile's own blocking (650) still wins over this rule.
+    id=500003;
+    for(const p of youtubeOn){
+      if((p.ads&&p.trackers)||!optedIn.some(h=>matchesHost(p.host,h)))continue;
+      const children=youtubeOn.filter(c=>c.host!==p.host&&matchesHost(c.host,p.host)).map(c=>c.host);
+      rules.push({id:id++,priority:5,action:{type:'allow'},condition:{initiatorDomains:[p.host],...(children.length?{excludedInitiatorDomains:children}:{}),resourceTypes:SUBREQUESTS}});
+    }
     id=600000;
     for(const profile of settings.siteProfiles||[]){
       const children=settings.siteProfiles.filter(p=>p.host!==profile.host&&matchesHost(p.host,profile.host)).map(p=>p.host);
@@ -241,6 +271,6 @@
       try{if(/^https?:\/\//i.test(line))urls.push(webUrl(line));else domains.push(host(line));}catch{rejected.push(original);}}
     return {domains:unique(domains),urls:unique(urls),rejected};
   }
-  const api={siteSelectors,DEFAULTS,PROFILE_KEYS,SUBREQUESTS,GOV_SUFFIXES,PAYMENT_HOSTS,SHORTENER_HOSTS,isGovernment,isPaymentGateway,isShortener,isEssentialSite,unwrapUrl,host,siteScope,profileSettings,profileFor,effectiveSettings,networkProfileRules,matchesHost,webUrl,normalize,pagePolicy,buildDynamic,compileStatic,inspectLink,parseDomains,parseThreats};
+  const api={siteSelectors,DEFAULTS,PROFILE_KEYS,SUBREQUESTS,GOV_SUFFIXES,PAYMENT_HOSTS,SHORTENER_HOSTS,YOUTUBE_HOSTS,youtubeAdHosts,isGovernment,isPaymentGateway,isShortener,isEssentialSite,isYouTube,unwrapUrl,host,siteScope,profileSettings,profileFor,effectiveSettings,networkProfileRules,matchesHost,webUrl,normalize,pagePolicy,buildDynamic,compileStatic,inspectLink,parseDomains,parseThreats};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.BlockAICore=api;
 })(globalThis);

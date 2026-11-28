@@ -8,8 +8,26 @@
   const protectedSite=[origin,...ancestors].some(name=>/(^|\.)(?:ovagames|idlixku)\.com$/.test(name));
   const essentialSite=[origin,...ancestors].some(name=>/(^|\.)(?:go\.id|mil\.id|desa\.id|gov|mil|gov\.(?:uk|au|sg|my|in|br|ph)|go\.(?:th|jp|kr)|gc\.ca|gouv\.fr|gob\.mx|europa\.eu|tosspayments\.com|toss\.im|midtrans\.com|veritrans\.co\.id|xendit\.co|doku\.com|finpay\.co\.id|faspay\.co\.id|oyindonesia\.com|nicepay\.co\.id|prismalink\.co\.id|espay\.id|stripe\.com|paypal\.com|adyen\.com|checkout\.com|braintreegateway\.com)$/.test(name));
   const ML=globalThis.BlockAIPhishingML;
-  let policy={enabled:protectedSite&&!essentialSite,security:true,mlPhishing:true,mode:protectedSite?'strict':'balanced',domains:[],threatDomains:[],threatUrls:[],mlModel:ML?.DEFAULT_MODEL||null};
+  // Page scripts can read anything this MAIN-world script holds, so it gets only on/off flags. The domain, threat-list
+  // and model lookups run in the extension's isolated world and are asked per URL over a per-page secret event name
+  // that only these two scripts learn during the document_start handshake below.
+  let policy={enabled:protectedSite&&!essentialSite,security:true,mlPhishing:true,mode:protectedSite?'strict':'balanced',known:false};
   let installed=false;
+  const nativeDispatch=document.dispatchEvent,Custom=CustomEvent;
+  const send=event=>Reflect.apply(nativeDispatch,document,[event]);
+  let channel=null,answered=false;
+  const secret=(()=>{try{const b=new Uint8Array(16);crypto.getRandomValues(b);return Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');}catch{return '';}})();
+  const hello=()=>{try{send(new Custom('blockAI:hello',{detail:secret}));}catch{}};
+  if(secret){
+    channel='blockAI:q:'+secret;
+    document.addEventListener('blockAI:ack',()=>{answered=true;});
+    document.addEventListener('blockAI:ping',()=>{if(!answered)hello();});
+    hello();
+  }
+  function ask(kind,url){
+    if(!channel)return false;
+    try{return !send(new Custom(channel,{cancelable:true,detail:{kind,url:String(url)}}));}catch{return false;}
+  }
   document.addEventListener('blockAI:policy',event=>{
     const p=event.detail;if(!p||typeof p.enabled!=='boolean')return;
     policy={
@@ -17,10 +35,7 @@
       security:p.security!==false,
       mlPhishing:p.mlPhishing!==false,
       mode:p.mode==='strict'?'strict':'balanced',
-      domains:Array.isArray(p.domains)?p.domains.filter(x=>typeof x==='string').slice(0,4000):[],
-      threatDomains:Array.isArray(p.threatDomains)?p.threatDomains.filter(x=>typeof x==='string').slice(0,1000):[],
-      threatUrls:Array.isArray(p.threatUrls)?p.threatUrls.filter(x=>typeof x==='string').slice(0,500):[],
-      mlModel:p.mlModel||ML?.DEFAULT_MODEL||null
+      known:true
     };
     if(policy.enabled)installHooks();
   });
@@ -32,20 +47,17 @@
     if(ML?.isMalwareUrl?.(str))return true;
     let u;try{u=new URL(str,location.href);}catch{return false;}
     if(!['http:','https:'].includes(u.protocol))return false;
-    const domain=u.hostname.toLowerCase(),clean=new URL(u.href);clean.hash='';
-    if(policy.threatDomains.some(d=>domain===d||domain.endsWith('.'+d))||policy.threatUrls.includes(clean.href))return true;
-    if(policy.mlPhishing&&ML&&policy.mlModel&&domain!==origin){
-      const res=ML.inspect(policy.mlModel,u.href);
-      if(res)return true;
-    }
+    const domain=u.hostname.toLowerCase();
+    // Until the first policy arrives only the bundled model is used, as before; afterwards the isolated world decides.
+    if(policy.known)return ask('danger',u.href);
+    if(policy.mlPhishing&&ML&&ML.DEFAULT_MODEL&&domain!==origin&&ML.inspect(ML.DEFAULT_MODEL,u.href))return true;
     return false;
   }
   function blocked(url,target,userInitiated){
     if(!newWindow(target))return false;
     if(isDangerousPopupUrl(url))return true;
     if(!policy.enabled)return false;
-    let domain='';try{domain=new URL(String(url||'about:blank'),location.href).hostname;}catch{}
-    return policy.mode==='strict'||!userInitiated||policy.domains.some(d=>domain===d||domain.endsWith('.'+d));
+    return policy.mode==='strict'||!userInitiated||(policy.known&&ask('domain',url||'about:blank'));
   }
   function notify(){document.dispatchEvent(new CustomEvent('blockAI:popup-blocked'));}
   function deny(event){event.preventDefault();event.stopImmediatePropagation();notify();}

@@ -1,1 +1,16 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Navigasi diblokir · blockAI</title><link rel="stylesheet" href="ui.css"></head><body><main class="blocked"><a class="brand" href="options.html"><span class="brand-icon">▰</span> block<span>AI</span></a><div class="shield">!</div><div class="eyebrow">LINK GUARD</div><h1>Navigasi dihentikan.</h1><div id="default-reason"><p>Alamat tujuan cocok dengan domain atau URL dalam daftar ancaman yang Anda impor. Browser mengalihkan navigasi ke halaman ini.</p><p>Jika daftar Anda keliru, periksa dan perbaiki aturan pada pengaturan blockAI. Halaman ini tidak menampilkan atau mengirim URL asli.</p></div><div id="feed-reason" hidden><p>Domain <strong id="feed-host"></strong> ada dalam daftar ancaman publik yang diperbarui otomatis. Daftar ini bisa keliru, jadi periksa alamatnya sebelum melanjutkan.</p><p><button id="feed-leave">Keluar dari halaman ini</button> <button id="feed-once">Buka sekali</button> <button id="feed-safe">Situs ini aman</button></p></div><a href="options.html">Buka pengaturan blockAI →</a><p><small>Gunakan tombol Kembali pada browser untuk kembali ke halaman sebelumnya.</small></p></main><script src="blocked.js"></script></body></html>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Navigasi dihentikan · blockAI</title><link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="ui.css"></head><body class="blocked-page">
+<main class="blocked"><div class="plate is-bad"><div class="plate-in">
+  <div class="head"><svg class="mark" aria-hidden="true"><use href="icons.svg#mark"/></svg><span class="wordmark">block<b>AI</b></span><span class="badge is-bad" style="margin-left:auto"><svg class="icon" aria-hidden="true"><use href="icons.svg#shield-alert"/></svg>Link Guard</span></div>
+  <h1>Navigasi dihentikan</h1>
+  <div id="default-reason">
+    <p>Alamat tujuan cocok dengan domain atau URL di <strong>daftar ancaman yang Anda impor</strong>, jadi browser mengalihkannya ke halaman ini.</p>
+    <p>Halaman ini sengaja tidak menampilkan atau menyimpan alamat aslinya. Jika daftar Anda keliru, perbaiki di pengaturan blockAI, bagian Daftar filter.</p>
+    <div class="actions"><a class="btn btn-primary" href="options.html#daftar">Buka daftar ancaman</a></div>
+  </div>
+  <div id="feed-reason" hidden>
+    <p>Domain <strong class="host" id="feed-host"></strong> ada di <strong>daftar ancaman publik</strong> (phishing dan malware) yang diperbarui otomatis setiap 12 jam.</p>
+    <p>Daftar itu bisa keliru. blockAI tidak memeriksa umur domain atau reputasi online. Periksa ejaan alamatnya sebelum melanjutkan, dan jangan memasukkan password atau PIN jika ragu.</p>
+    <div class="actions"><button id="feed-leave" class="btn btn-primary" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#x"/></svg>Keluar dari halaman ini</button><button id="feed-once" class="btn" type="button">Buka sekali</button><button id="feed-safe" class="btn btn-quiet" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#check"/></svg>Situs ini aman</button></div>
+  </div>
+  <p class="foot">Tekan tombol Kembali di browser untuk kembali ke halaman sebelumnya. <a href="options.html">Pengaturan blockAI</a></p>
+</div></div></main><script src="blocked.js"></script></body></html>

@@ -1,0 +1,33 @@
+<!doctype html><html lang="en" data-i18n-root><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>blockAI</title><link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="home.css"></head>
+<body class="check">
+<header class="check-top">
+  <svg class="mark" aria-hidden="true"><use href="icons.svg#mark"/></svg>
+  <span class="wordmark">block<b>AI</b></span>
+</header>
+<main class="check-main">
+  <h1 data-i18n="check_title"></h1>
+
+  <section aria-labelledby="link-title">
+    <h2 id="link-title" data-i18n="link_title"></h2>
+    <p data-i18n="link_intro"></p>
+    <form id="link-form" class="check-form" novalidate>
+      <label for="link-input" data-i18n="link_hint"></label>
+      <input id="link-input" name="link" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="2048" aria-describedby="link-note">
+      <button id="link-go" class="btn btn-primary" type="submit"><svg class="icon" aria-hidden="true"><use href="icons.svg#shield-check"/></svg><span data-i18n="link_btn"></span></button>
+    </form>
+    <p id="link-note" class="check-note" data-i18n="link_note"></p>
+    <div id="link-result" role="status" aria-live="polite"></div>
+  </section>
+
+  <section aria-labelledby="dl-title">
+    <h2 id="dl-title" data-i18n="dl_title"></h2>
+    <p data-i18n="dl_intro"></p>
+    <ul id="dl-list" class="dl-list"></ul>
+    <p id="dl-empty" class="dl-empty" data-i18n="dl_empty" hidden></p>
+    <p id="dl-hint" class="dl-hint" hidden></p>
+  </section>
+
+  <p class="check-local"><svg class="icon" aria-hidden="true"><use href="icons.svg#lock"/></svg><span data-i18n="local_note"></span></p>
+</main>
+<script src="../data/seed.js"></script><script src="../core.js"></script><script src="../phishing-ml.js"></script><script src="../threat-feed.js"></script><script src="../data/i18n.js"></script><script src="../i18n.js"></script><script src="../download-guard.js"></script><script src="../link-check.js"></script><script src="check.js"></script>
+</body></html>

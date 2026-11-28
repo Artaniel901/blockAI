@@ -69,6 +69,12 @@ and site modifications to MAIN-world hooks can bypass this implementation.
 
 The new YouTube metadata pruner is original blockAI code. It removes known explicit adPlacements, playerAds and adSlots keys from recognized player responses; it does not import a filter/scriptlet engine. Controlled installed-extension Chrome tests passed. Baseline live-site captures and remaining live-session limitations are recorded in the project VERIFICATION.md.
 
+## 0.16.1: YouTube handling retired
+
+The YouTube metadata pruner (youtube-network.js) and the Skip/overlay automation (youtube.js) are no longer loaded. YouTube warns Free accounts about ad blockers when its ads are pruned, blocked, hidden or skipped, so blockAI now leaves YouTube's ads to YouTube's own player.
+
+0.16.2: the pruner (original blockAI code) is registered again, but only for YouTube domains whose saved site profile switches Iklan on. youtube.js was removed.
+
 ## PhiUSIIL Phishing URL Dataset — Arvind Prasad and Shalini Chandra (CC BY 4.0)
 
 Dataset: https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset

@@ -8,6 +8,12 @@
   })();
   const essentialSite = /(^|\.)(?:go\.id|mil\.id|desa\.id|gov|mil|gov\.(?:uk|au|sg|my|in|br|ph)|go\.(?:th|jp|kr)|gc\.ca|gouv\.fr|gob\.mx|europa\.eu|tosspayments\.com|toss\.im|midtrans\.com|veritrans\.co\.id|xendit\.co|doku\.com|finpay\.co\.id|faspay\.co\.id|oyindonesia\.com|nicepay\.co\.id|prismalink\.co\.id|espay\.id|stripe\.com|paypal\.com|adyen\.com|checkout\.com|braintreegateway\.com)$/i.test(origin);
   if (essentialSite) return;
+  // YouTube checks its own ad delivery: spoofed detector globals or faked ad responses there trip its ad-blocker
+  // warning. Stay out of YouTube pages, YouTube players embedded elsewhere and every frame inside a YouTube page.
+  const frameHosts = [origin, ...[...(location.ancestorOrigins || [])].map(value => {
+    try { return new URL(value).hostname; } catch { return ''; }
+  })];
+  if (frameHosts.some(name => /(^|\.)(?:youtube\.com|youtube-nocookie\.com|youtubekids\.com)$/i.test(name))) return;
 
   let enabled = true;
   document.addEventListener('blockAI:policy', event => {

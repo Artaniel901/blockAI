@@ -1,10 +1,111 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>blockAI</title><link rel="stylesheet" href="ui.css"></head>
-<body class="popup" aria-busy="true"><header><a class="brand" href="#"><img class="brand-logo" src="../icons/brand.svg" alt="blockAI" width="340" height="88"></a><button id="settings" class="icon-button" title="Pengaturan">⚙</button></header>
-<main><div class="eyebrow">BROWSE WITH CONFIDENCE</div><section class="hero"><div id="orb" class="shield">✓</div><h1 id="status-title">Memuat perlindungan?</h1><p id="status-description">Lebih tenang di setiap halaman.</p><button id="power" class="power-button">Jeda perlindungan</button></section>
-<section class="site-card"><div><small>SITUS SAAT INI</small><strong id="hostname">Memuat…</strong></div><button id="site-toggle" class="pill">Aktif</button></section>
-<section class="site-card" id="ml-card"><div><small>ANALISIS AI / ML LOKAL (PhiUSIIL)</small><strong id="ml-verdict">Memeriksa URL…</strong><small id="ml-score-detail" style="display:block;margin-top:2px;opacity:.85"></small></div><span id="ml-badge" class="pill">ML</span></section><div class="ml-feedback" id="ml-feedback" hidden><button id="ml-safe" class="secondary">✓ Situs ini aman</button><button id="ml-report" class="secondary">⚑ Laporkan phishing</button></div>
-<form id="site-profile-form" class="site-profile" method="post" action="popup.html" aria-describedby="site-profile-note"><fieldset id="site-profile-fields" disabled><legend>Profil situs ini <span id="site-profile-source">Memuat</span></legend><div class="profile-grid"><label for="site-ads">Iklan<input id="site-ads" name="ads" type="checkbox"></label><label for="site-trackers">Tracker<input id="site-trackers" name="trackers" type="checkbox"></label><label for="site-popups">Popup<input id="site-popups" name="popups" type="checkbox"></label><label for="site-phishing">Link Guard<input id="site-phishing" name="phishing" type="checkbox"></label><label for="site-cosmetic">Elemen iklan<input id="site-cosmetic" name="cosmetic" type="checkbox"></label><label for="site-hideCookieBanners">Banner cookie<input id="site-hideCookieBanners" name="hideCookieBanners" type="checkbox"></label><label for="site-mlPhishing">ML phishing<input id="site-mlPhishing" name="mlPhishing" type="checkbox"></label></div><label class="profile-mode" for="site-popupMode">Mode popup<select id="site-popupMode" name="popupMode"><option value="balanced">Seimbang</option><option value="strict">Ketat</option></select></label><div class="profile-actions"><button id="site-save" class="power-button" type="submit">Simpan untuk situs ini</button><button id="site-default" class="secondary" type="button">Hapus profil khusus</button></div></fieldset><p id="site-profile-note">Profil tersimpan mencakup domain ini dan subdomainnya.</p><div id="site-profile-status" role="status" aria-live="polite"></div></form>
-<section class="metrics"><div><strong id="network">—</strong><span>Permintaan disaring</span></div><div><strong id="hidden">0</strong><span>Elemen disembunyikan</span></div><div><strong id="popups">0</strong><span>Popup dicegah</span></div></section>
-<details class="global-settings"><summary>Pengaturan global · untuk situs tanpa profil</summary><section id="features" class="features" hidden><label><span><b>Iklan & tracker global</b><small>Saring permintaan jaringan</small></span><input type="checkbox" id="ads"></label><label><span><b>Popup global</b><small>Batasi jendela otomatis</small></span><input type="checkbox" id="popups-setting"></label><label><span><b>Link Guard global</b><small>Peringatan tautan mencurigakan</small></span><input type="checkbox" id="phishing"></label></section></details>
-<button id="picker" class="secondary wide">⌖ Pilih elemen untuk diblokir</button><button id="restore-elements" class="secondary wide">Pulihkan elemen situs ini</button><button id="diagnostics" class="secondary wide">Unduh laporan halaman</button><div id="feedback" role="status" class="feedback"></div></main><footer><span class="dot"></span> Analisis lokal · Tanpa telemetri <span>v0.11.1</span></footer>
-<script src="../data/seed.js"></script><script src="../core.js"></script><script src="../phishing-ml.js"></script><script src="profile-client.js"></script><script src="site-profile.js"></script><script src="popup.js"></script></body></html>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>blockAI</title><link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="home.css"></head>
+<body class="popup" aria-busy="true">
+<header class="top">
+  <svg class="mark" aria-hidden="true"><use href="icons.svg#mark"/></svg>
+  <span class="wordmark">block<b>AI</b></span><span class="ver" id="version"></span>
+  <button id="settings" class="btn btn-quiet btn-icon" type="button" title="Pengaturan dan riwayat" aria-label="Buka pengaturan dan riwayat" data-i18n-attr="title:settings;aria-label:settings"><svg class="icon icon-20" aria-hidden="true"><use href="icons.svg#sliders"/></svg></button>
+</header>
+<main id="home" class="home" data-i18n-lang aria-labelledby="home-status-title">
+  <section class="plate home-status is-ok" id="home-status"><div class="plate-in">
+    <span class="home-state-icon" aria-hidden="true"><svg class="icon icon-24"><use id="home-status-icon" href="icons.svg#shield-check"/></svg></span>
+    <h1 id="home-status-title" data-i18n="status_on_title"></h1>
+    <p id="home-status-about" data-i18n="status_on_about"></p>
+  </div></section>
+  <nav class="tiles" aria-label="blockAI">
+    <a class="tile" id="tile-youtube" href="https://www.youtube.com/" target="_blank" rel="noopener"><span class="tile-icon" aria-hidden="true"><svg class="icon"><use href="icons.svg#play"/></svg></span><span class="tile-text"><b>YouTube</b><span data-i18n="home_youtube_about"></span></span></a>
+    <a class="tile" id="tile-browse" href="https://www.google.com/" target="_blank" rel="noopener"><span class="tile-icon" aria-hidden="true"><svg class="icon"><use href="icons.svg#globe"/></svg></span><span class="tile-text"><b data-i18n="home_browse_title"></b><span data-i18n="home_browse_about"></span></span></a>
+    <a class="tile" id="tile-check" href="check.html" target="_blank"><span class="tile-icon" aria-hidden="true"><svg class="icon"><use href="icons.svg#shield-check"/></svg></span><span class="tile-text"><b data-i18n="home_check_title"></b><span data-i18n="home_check_about"></span><span class="attn" id="check-attn" hidden><svg class="icon" aria-hidden="true"><use href="icons.svg#alert"/></svg><span id="check-attn-text"></span></span></span></a>
+  </nav>
+  <section class="cards" aria-live="polite">
+    <article class="card is-off" id="card-security"><span class="card-icon" aria-hidden="true"><svg class="icon icon-24"><use id="sec-icon" href="icons.svg#monitor"/></svg></span><div><h2 data-i18n="sec_title"></h2><p class="card-main muted" id="sec-main"></p><p class="card-note" id="sec-note" hidden></p></div></article>
+    <article class="card is-off" id="card-guard"><span class="card-icon" aria-hidden="true"><svg class="icon icon-24"><use id="guard-icon" href="icons.svg#layers"/></svg></span><div><h2 data-i18n="guard_title"></h2><p class="card-main muted" id="guard-main"></p><p class="card-note" id="guard-note" hidden></p></div></article>
+  </section>
+  <p class="home-local"><svg class="icon" aria-hidden="true"><use href="icons.svg#lock"/></svg><span data-i18n="local_note"></span></p>
+</main>
+<footer class="home-foot" id="home-foot" data-i18n-lang>
+  <button id="home-details" class="btn btn-lg" type="button" aria-expanded="false" aria-controls="detail detail-foot"><svg class="icon" aria-hidden="true"><use href="icons.svg#sliders"/></svg><span data-i18n="details_show"></span></button>
+  <div class="home-lang"><label for="lang" class="sr-only" data-i18n="lang_title"></label><svg class="icon icon-20" aria-hidden="true"><use href="icons.svg#globe"/></svg><select id="lang"></select></div>
+</footer>
+<main id="detail" lang="id" hidden>
+  <button id="detail-back" class="btn btn-quiet detail-back" type="button" data-i18n-lang><svg class="icon" aria-hidden="true"><use href="icons.svg#chev"/></svg><span data-i18n="back"></span></button>
+  <section class="plate" id="status-plate" aria-labelledby="status-title">
+    <div class="plate-in">
+      <div class="status">
+        <span class="state-icon" aria-hidden="true"><svg class="icon icon-20"><use id="state-icon" href="icons.svg#shield"/></svg></span>
+        <h1 id="status-title">Memuat perlindungan…</h1>
+        <p class="summary" id="status-description">Membaca pengaturan di perangkat ini.</p>
+      </div>
+      <div class="domain-line">
+        <svg class="icon" aria-hidden="true"><use href="icons.svg#globe"/></svg>
+        <span class="host" id="hostname">Memuat…</span>
+        <span class="badge" id="site-badge" hidden></span>
+      </div>
+      <ul class="rail" id="rail" aria-label="Lapisan perlindungan di situs ini">
+        <li data-layer="network" data-state="off"><span class="seg"></span><span class="lab">Jaringan</span></li>
+        <li data-layer="cosmetic" data-state="off"><span class="seg"></span><span class="lab">Elemen</span></li>
+        <li data-layer="popups" data-state="off"><span class="seg"></span><span class="lab">Popup</span></li>
+        <li data-layer="links" data-state="off"><span class="seg"></span><span class="lab">Tautan</span></li>
+        <li data-layer="ml" data-state="off"><span class="seg"></span><span class="lab">ML</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <details class="disclosure" id="why">
+    <summary><svg class="icon chev" aria-hidden="true"><use href="icons.svg#chev"/></svg>Mengapa status ini?<span class="hint" id="why-hint"></span></summary>
+    <div class="body">
+      <ul class="evidence" id="evidence"></ul>
+      <p class="limits" id="limits"></p>
+      <div class="ml-feedback" id="ml-feedback" hidden>
+        <button id="ml-safe" class="btn btn-sm" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#check"/></svg><span>Situs ini aman</span></button>
+        <button id="ml-report" class="btn btn-sm" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#flag"/></svg><span>Laporkan phishing</span></button>
+      </div>
+    </div>
+  </details>
+
+  <dl class="counts" aria-label="Hasil di tab ini">
+    <div><dt>Permintaan disaring</dt><dd id="network">—</dd></div>
+    <div><dt>Elemen disembunyikan</dt><dd id="hidden">0</dd></div>
+    <div><dt>Popup dicegah</dt><dd id="popups">0</dd></div>
+  </dl>
+  <p class="today"><span id="today">Riwayat hari ini sedang dimuat…</span><a href="options.html#ringkasan" id="history-link" target="_blank">Riwayat</a></p>
+
+  <div class="site-actions">
+    <button id="site-toggle" class="btn" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use id="site-toggle-icon" href="icons.svg#pause"/></svg><span id="site-toggle-label">Jeda di situs ini</span></button>
+    <button id="picker" class="btn" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#target"/></svg><span>Pilih elemen</span></button>
+  </div>
+  <div class="tool-row">
+    <button id="restore-elements" class="btn btn-quiet btn-sm" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#undo"/></svg><span>Pulihkan elemen</span></button>
+    <button id="diagnostics" class="btn btn-quiet btn-sm" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#doc"/></svg><span>Laporan halaman</span></button>
+  </div>
+  <div id="feedback" role="status" aria-live="polite" class="feedback"></div>
+
+  <details class="disclosure" id="site-settings">
+    <summary><svg class="icon chev" aria-hidden="true"><use href="icons.svg#chev"/></svg>Atur situs ini<span class="hint" id="site-profile-source">Memuat</span></summary>
+    <div class="body">
+      <form id="site-profile-form" class="site-profile" method="post" action="popup.html" aria-describedby="site-profile-note"><fieldset id="site-profile-fields" disabled><legend>Pilihan ini mengalahkan pengaturan semua situs.</legend>
+        <div class="profile-grid">
+          <label for="site-ads">Iklan<input id="site-ads" name="ads" type="checkbox"></label><label for="site-trackers">Tracker<input id="site-trackers" name="trackers" type="checkbox"></label>
+          <label for="site-popups">Popup<input id="site-popups" name="popups" type="checkbox"></label><label for="site-phishing">Link Guard<input id="site-phishing" name="phishing" type="checkbox"></label>
+          <label for="site-cosmetic">Elemen iklan<input id="site-cosmetic" name="cosmetic" type="checkbox"></label><label for="site-hideCookieBanners">Banner cookie<input id="site-hideCookieBanners" name="hideCookieBanners" type="checkbox"></label>
+          <label for="site-mlPhishing">ML phishing<input id="site-mlPhishing" name="mlPhishing" type="checkbox"></label>
+        </div>
+        <label class="profile-mode" for="site-popupMode">Mode popup<select id="site-popupMode" name="popupMode"><option value="balanced">Seimbang</option><option value="strict">Ketat</option></select></label>
+        <div class="profile-actions"><button id="site-save" class="btn btn-primary btn-sm" type="submit">Simpan untuk situs ini</button><button id="site-default" class="btn btn-sm" type="button">Hapus profil khusus</button></div>
+      </fieldset><p id="site-profile-note">Profil tersimpan mencakup domain ini dan subdomainnya.</p><div id="site-profile-status" role="status" aria-live="polite"></div></form>
+    </div>
+  </details>
+
+  <details class="disclosure" id="global-settings">
+    <summary><svg class="icon chev" aria-hidden="true"><use href="icons.svg#chev"/></svg>Semua situs<span class="hint">untuk situs tanpa profil</span></summary>
+    <div class="body"><section id="features" class="features" hidden>
+      <label for="ads"><span>Iklan &amp; tracker<small>Saring permintaan jaringan</small></span><input type="checkbox" id="ads"></label>
+      <label for="popups-setting"><span>Popup<small>Batasi jendela otomatis</small></span><input type="checkbox" id="popups-setting"></label>
+      <label for="phishing"><span>Link Guard<small>Peringatan tautan mencurigakan</small></span><input type="checkbox" id="phishing"></label>
+    </section></div>
+  </details>
+</main>
+<footer class="scope-bar" id="detail-foot" lang="id" hidden>
+  <div class="scope"><b id="global-state">Semua situs</b><span class="local"><svg class="icon" aria-hidden="true" style="width:12px;height:12px"><use href="icons.svg#lock"/></svg>Analisis lokal, tanpa telemetri</span></div>
+  <button id="power" class="btn btn-sm" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#power"/></svg><span id="power-label">Jeda semua situs</span></button>
+</footer>
+<script src="../data/seed.js"></script><script src="../data/i18n.js"></script><script src="../i18n.js"></script><script src="../download-guard.js"></script><script src="../core.js"></script><script src="../phishing-ml.js"></script><script src="../explain.js"></script><script src="profile-client.js"></script><script src="site-profile.js"></script><script src="popup.js"></script><script src="popup-home.js"></script></body></html>

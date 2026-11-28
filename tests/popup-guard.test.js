@@ -1,15 +1,20 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-function setup(){const listeners={},forwarded=[],events=[];let base=null;
+// The page-world guard holds no lists: domain and threat lookups are answered by the isolated world over a secret event
+// name. The harness plays that isolated side with `oracle`, which policy() fills from the old-style detail fields.
+function setup(){const listeners={},forwarded=[],events=[],sent=[],oracle={domains:[],threats:[]};let base=null;
   class Anchor{constructor(href,target='_self'){this.tagName='A';this.href=href;this.attrs={target};}getAttribute(k){return this.attrs[k]||null;}click(){forwarded.push(['anchor',this.href]);}}
   class Form{constructor(action,target='_self'){this.tagName='FORM';this.action=action;this.attrs={target};}getAttribute(k){return this.attrs[k]||null;}submit(){forwarded.push(['form',this.action]);}requestSubmit(button){forwarded.push(['requestSubmit',button]);}}
-  const window={open(...args){forwarded.push(args);return {opened:true};}},document={addEventListener(n,fn){listeners[n]=fn;},dispatchEvent(e){events.push(e.type);},querySelector:()=>base};const navigator={userActivation:{isActive:false}};
-  vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../popup-guard.js'),'utf8'),{window,document,navigator,HTMLAnchorElement:Anchor,HTMLFormElement:Form,URL,location:{href:'https://news.example/'},CustomEvent:class{constructor(type){this.type=type;}},Reflect});
+  const window={open(...args){forwarded.push(args);return {opened:true};}},document={addEventListener(n,fn){listeners[n]=fn;},dispatchEvent(e){
+    if(e.type.startsWith('blockAI:q:')){sent.push(e);const d=e.detail;let host='';try{host=new URL(d.url,'https://news.example/').hostname;}catch{}
+      const list=d.kind==='domain'?oracle.domains:oracle.threats;if(list.some(x=>host===x||host.endsWith('.'+x))){e.defaultPrevented=true;return false;}return true;}
+    events.push(e.type);return true;},querySelector:()=>base};const navigator={userActivation:{isActive:false}};
+  vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../popup-guard.js'),'utf8'),{window,document,navigator,HTMLAnchorElement:Anchor,HTMLFormElement:Form,URL,location:{href:'https://news.example/'},CustomEvent:class{constructor(type,init={}){this.type=type;this.detail=init.detail;this.cancelable=!!init.cancelable;this.defaultPrevented=false;}},Reflect,crypto:require('node:crypto').webcrypto,Uint8Array});
   function dispatch(type,target,extra={}){const e={target,button:0,isTrusted:false,composedPath:()=>[target],preventDefault(){this.prevented=true;},stopImmediatePropagation(){this.stopped=true;},...extra};listeners[type](e);return e;}
-  return {window,navigator,forwarded,events,Anchor,Form,dispatch,setBase:target=>base={getAttribute:()=>target},policy:value=>listeners['blockAI:policy']({detail:value})};
+  return {window,navigator,forwarded,events,Anchor,Form,dispatch,setBase:target=>base={getAttribute:()=>target},sent,oracle,policy:value=>{const {domains,threatDomains,...detail}=value;oracle.domains=domains||[];oracle.threats=threatDomains||[];listeners['blockAI:policy']({detail});}};
 }
 test('balanced popup blocking retains user-initiated login and same-tab navigation',()=>{
-  const x=setup();x.policy({enabled:true,mode:'balanced',domains:['ads.example']});assert.equal(x.window.open('https://other.example/','_blank'),null);assert.equal(x.events.length,1);
+  const x=setup();x.policy({enabled:true,mode:'balanced',domains:['ads.example']});assert.equal(x.window.open('https://other.example/','_blank'),null);assert.equal(x.events.filter(t=>t==='blockAI:popup-blocked').length,1);
   x.navigator.userActivation.isActive=true;assert(x.window.open('https://accounts.example/login','_blank'));assert.equal(x.window.open('https://ads.example/','_blank'),null);assert(x.window.open('https://news.example/next','_self'));assert.equal(x.forwarded.length,2);
 });
 test('programmatic links are stopped only for popup destinations and pause restores behavior',()=>{

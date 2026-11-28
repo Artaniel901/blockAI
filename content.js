@@ -1,9 +1,10 @@
 (() => {
   'use strict';
   const C=globalThis.BlockAICore,S=globalThis.BlockAISeed;
+  const countedWarnings=new Set();
   let policy={selectors:[],security:false},style,observer,scanTimer,reportTimer,popupCount=0,hiddenCount=0,picker=null,warning=null,warningML=false,mlModel=null,checkedPage='',signals={},reportedRisk='';
   const counted=new WeakSet(),marked=new Map();let inspectedLinks=new WeakMap();
-  const safety=globalThis.BlockAIElementSafety, youtube=globalThis.BlockAIYouTube.create(document),hiddenNodes=new Set();
+  const safety=globalThis.BlockAIElementSafety,hiddenNodes=new Set();
   const viewport=()=>({width:innerWidth,height:innerHeight});
   function isTinyBaitNode(node){
     if(!node||node.nodeType!==1)return false;
@@ -13,16 +14,18 @@
   }
   // The regional lists stay in the worker; each frame asks once for its own site's rules instead of loading them all.
   let regionalSelectors=[],regionalRequested=false;
-  function requestRegional(){if(regionalRequested)return;regionalRequested=true;message({type:'site_selectors'}).then(list=>{if(Array.isArray(list)&&list.length){regionalSelectors=list;scan();}}).catch(()=>{regionalRequested=false;});}
+  // YouTube frames, including frames nested in a YouTube player on another site, get no regional ad rules.
+  function requestRegional(){if(regionalRequested||(policy.youtube&&!policy.ads))return;regionalRequested=true;message({type:'site_selectors'}).then(list=>{if(Array.isArray(list)&&list.length){regionalSelectors=list;scan();}}).catch(()=>{regionalRequested=false;});}
   function filterElements(){
     // Measure with our previous hiding removed, so an old wrapper rule can be rejected.
     for(const node of hiddenNodes)node.removeAttribute('data-blockai-hidden');hiddenNodes.clear();
-    const selectors=[...(policy.selectors||[]),...(policy.filtered&&policy.cosmetic?regionalSelectors:[]),...(policy.filtered&&policy.ads&&policy.cosmetic&&/(^|\.)youtube\.com$/.test(location.hostname)?globalThis.BlockAIYouTube.selectors:[])];
+    const selectors=[...(policy.selectors||[]),...(policy.filtered&&policy.cosmetic&&(!policy.youtube||policy.ads)?regionalSelectors:[])];
     for(const selector of selectors){const check=safety.validate(document,selector,viewport());if(!check.ok)continue;for(const node of check.nodes){if(isTinyBaitNode(node))continue;node.setAttribute('data-blockai-hidden','');hiddenNodes.add(node);if(!counted.has(node)){counted.add(node);hiddenCount++;}}}
     if(policy.filtered&&policy.ads&&policy.cosmetic)for(const node of globalThis.BlockAISiteAds.candidates(document,location.hostname)){
       if(safety.reason(node,viewport())||isTinyBaitNode(node))continue;node.setAttribute('data-blockai-hidden','');hiddenNodes.add(node);if(!counted.has(node)){counted.add(node);hiddenCount++;}
     }
-    if(policy.filtered&&policy.ads)sweepAntiAdblockAndShortlinks();
+    // YouTube's own ad-blocker warning stays visible, so the user sees the real playback state.
+    if(policy.filtered&&policy.ads&&!policy.youtube)sweepAntiAdblockAndShortlinks();
   }
   const ANTI_ADBLOCK_TEXT=/(?:ads?\s*blocker\s*detected|we\s+have\s+detected\s+that\s+you\s+are\s+using\s+extensions\s+to\s+block\s+ads|please\s+support\s+us\s+by\s+disabling\s+(?:these|your)\s+ads?\s*blocker|disable\s+(?:your\s+)?ad\s*blocker\s+to\s+continue|matikan\s+adblock\s+untuk\s+melanjutkan)/i;
   const CONTINUE_BTN_TEXT=/^(?:continue|get\s*link|go\s*to\s*link|lanjut(?:kan)?|menuju\s*link|visit\s*link|buka\s*link|skip\s*ad)$/i;
@@ -98,7 +101,10 @@
       if(directUrl&&btn.tagName==='A'&&(!rawHref||rawHref==='#'||rawHref.startsWith('javascript:'))){
         const check=C.inspectLink(directUrl,{mode:policy.mode,threatDomains:policy.threatDomains,threatUrls:policy.threatUrls},S);
         const mlRisk=policy.mlPhishing&&mlModel?globalThis.BlockAIPhishingML?.inspect?.(mlModel,directUrl):null;
-        if(!['warning','blocked'].includes(check.level)&&!mlRisk)btn.href=directUrl;
+        if(!['warning','blocked'].includes(check.level)&&!mlRisk){
+          // The target comes from this page's own address bar, not from the site: label it and confirm it on click (see onLink).
+          btn.href=directUrl;btn.setAttribute('data-blockai-direct','');btn.title='blockAI: tujuan diambil dari alamat halaman, bukan dari situs ('+new URL(directUrl).hostname+')';
+        }
       }
       // Auto-follow resolved AdLinkFly / shortlink destination once AJAX populates a.get-link href
       if(hasTimer&&btn.matches('a.get-link,#get-link,.skip-ad a')&&/^https?:\/\//i.test(rawHref)&&!btn.hasAttribute('data-blockai-followed')){
@@ -125,23 +131,28 @@
   function createUI(){
     const host=document.createElement('div');host.setAttribute('data-blockai-ui','');host.style.cssText='all:initial!important;position:fixed!important;inset:0!important;z-index:2147483647!important;pointer-events:none!important;display:block!important';
     const shadow=host.attachShadow({mode:'closed'});(document.documentElement||document).appendChild(host);
-    const css=document.createElement('style');css.textContent='*{box-sizing:border-box} .panel{font:14px/1.5 system-ui,sans-serif;color:#eaf2f8;background:#111d2a;border:1px solid #354959;border-radius:18px;padding:24px;box-shadow:0 22px 100px #0008;pointer-events:auto;width:min(540px,calc(100vw - 40px));position:fixed;top:50%;left:50%;transform:translate(-50%,-50%)} h2{margin:0 0 12px;font-size:22px}p{margin:12px 0;color:#b8c8d4}.address{overflow-wrap:anywhere;font:12px monospace;background:#0a1420;padding:12px;border-radius:8px}button{border:0;border-radius:9px;padding:11px 15px;margin:8px 8px 0 0;font:600 13px system-ui;cursor:pointer;background:#23c7a5;color:#0b171e}.secondary{background:#293949;color:#dfeaf2}.tag{color:#23c7a5;font-size:12px;letter-spacing:.1em}ul{padding-left:18px;color:#b8c8d4}.tip{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);pointer-events:auto;background:#111d2a;color:#eaf2f8;border:1px solid #23c7a5;border-radius:12px;padding:14px 20px;font:14px system-ui}.highlight{position:fixed;border:2px solid #23c7a5;background:#23c7a522;pointer-events:none}';shadow.appendChild(css);
+    const css=document.createElement('style');css.textContent='*{box-sizing:border-box} .panel{font:400 14px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:#e6edf5;background:#10161f;border:1px solid #33445c;border-top:1px solid rgba(255,114,114,.6);border-radius:10px;padding:24px;box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 24px 60px -20px rgba(0,0,0,.85);pointer-events:auto;width:min(540px,calc(100vw - 40px));position:fixed;top:50%;left:50%;transform:translate(-50%,-50%)} h2{margin:0 0 10px;font:600 22px/1.2 Bahnschrift,"Segoe UI",system-ui,sans-serif;letter-spacing:-.01em}p{margin:10px 0;color:#a9b6c6}.address{overflow-wrap:anywhere;font:13px/1.4 "Cascadia Mono",Consolas,monospace;color:#e6edf5;background:#0d121a;border:1px solid #243142;padding:10px 12px;border-radius:6px}button{border:1px solid #38d6f5;border-radius:6px;min-height:36px;padding:0 14px;margin:10px 8px 0 0;font:600 13px "Segoe UI",system-ui,sans-serif;cursor:pointer;background:#38d6f5;color:#03171d}button:hover{background:#7ee6fa}button:focus-visible{outline:none;box-shadow:0 0 0 2px #10161f,0 0 0 4px #38d6f5}.secondary{background:#161e2a;border-color:#33445c;color:#e6edf5}.secondary:hover{background:#1d2735}.tag{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:999px;border:1px solid rgba(255,114,114,.42);background:rgba(255,114,114,.12);color:#ff7272;font:600 12px "Segoe UI",system-ui,sans-serif;margin-bottom:12px}.tag svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}ul{padding-left:18px;color:#a9b6c6}li{margin:4px 0}.tip{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);pointer-events:auto;background:#10161f;color:#e6edf5;border:1px solid #38d6f5;border-radius:10px;padding:12px 18px;font:14px "Segoe UI",system-ui,sans-serif;box-shadow:0 12px 30px -12px rgba(0,0,0,.8)}.highlight{position:fixed;border:2px solid #38d6f5;background:rgba(56,214,245,.14);pointer-events:none}@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}';shadow.appendChild(css);
     return {host,shadow,close(){host.remove();}};
   }
+  function shieldIcon(){if(typeof document.createElementNS!=='function')return document.createElement('span');const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');for(const d of ['M12 3l7 3v5.5c0 4.6-3 8.4-7 9.5-4-1.1-7-4.9-7-9.5V6z','M12 8v4.5M12 16h.01']){const path=document.createElementNS(ns,'path');path.setAttribute('d',d);svg.appendChild(path);}return svg;}
   function element(name,text,className){const e=document.createElement(name);if(text)e.textContent=text;if(className)e.className=className;return e;}
   function warn(url,result,newTab,loaded=false){
-    warning?.close();const ui=createUI();warning=ui;warningML=result.source==='ml';const panel=element('section',null,'panel');panel.setAttribute('role','alertdialog');panel.setAttribute('aria-modal','true');
-    panel.append(element('div','blockAI · LINK GUARD','tag'),element('h2',result.level==='blocked'?'Tautan diblokir':'Periksa tautan sebelum melanjutkan'),element('p',result.level==='blocked'?'Alamat ini cocok dengan daftar ancaman Anda.':'Ada tanda mencurigakan. Ini adalah peringatan berbasis aturan, bukan kepastian phishing.'),element('div',url,'address'));
+    warning?.close();const ui=createUI();warning=ui;warningML=result.source==='ml';const plain=result.source==='shortlink';
+    // Activity history: the worker keeps only the hostname of the target, never the path or query.
+    // A warning that reappears after a settings change is the same warning: count it once per document.
+    if(!countedWarnings.has(url)){countedWarnings.add(url);message({type:'warning_shown',url,level:result.level,source:result.source,malware:!!result.malware,reported:!!result.reported,reasons:result.reasons}).catch(()=>{});}const panel=element('section',null,'panel');panel.setAttribute('role','alertdialog');panel.setAttribute('aria-modal','true');
+    const tag=element('div','','tag');tag.append(shieldIcon(),'blockAI · Link Guard');panel.append(tag,element('h2',result.level==='blocked'?'Tautan diblokir':'Periksa tautan sebelum melanjutkan'),element('p',result.level==='blocked'?'Alamat ini cocok dengan daftar ancaman Anda.':'Ada tanda mencurigakan. Ini adalah peringatan berbasis aturan, bukan kepastian phishing.'),element('div',url,'address'));
+    if(plain)panel.querySelector('p').textContent='Tujuan tombol ini diambil dari alamat halaman ini, bukan dari situs aslinya. Pastikan Anda mengenali alamat di bawah sebelum melanjutkan.';
     if(result.source==='ml')panel.querySelector('p').textContent='Prediksi model machine learning lokal menemukan pola URL berisiko. Model dapat salah; jangan masukkan data sensitif sebelum memeriksa alamatnya.';
     const list=element('ul');for(const reason of result.reasons)list.appendChild(element('li',reason));panel.appendChild(list);
     const go=()=>{ui.close();warning=null;warningML=false;if(loaded)return;if(newTab)window.open(url,'_blank','noopener,noreferrer');else location.assign(url);};
-    const back=element('button',loaded?'Keluar dari halaman':'Tetap di halaman ini');back.addEventListener('click',event=>{if(event.isTrusted){if(result.level!=='blocked')mlFeedback(url,'leave');ui.close();warning=null;if(loaded)location.replace('about:blank');}});panel.appendChild(back);
+    const back=element('button',loaded?'Keluar dari halaman':'Tetap di halaman ini');back.addEventListener('click',event=>{if(event.isTrusted){if(!plain&&result.level!=='blocked')mlFeedback(url,'leave');ui.close();warning=null;if(loaded)location.replace('about:blank');}});panel.appendChild(back);
     if(result.level!=='blocked'){
-      const proceed=element('button','Lanjut sekali','secondary');proceed.addEventListener('click',event=>{if(!event.isTrusted)return;mlFeedback(url,'continue');go();});panel.appendChild(proceed);
+      const proceed=element('button','Lanjut sekali','secondary');proceed.addEventListener('click',event=>{if(!event.isTrusted)return;if(!plain)mlFeedback(url,'continue');go();});panel.appendChild(proceed);
       // Saved permanently in the learning store: this site is not warned about again and the model weights adapt.
-      const safe=element('button','Situs ini aman','secondary');safe.title='Simpan situs ini sebagai aman. blockAI tidak akan memperingatkannya lagi dan model ML ikut belajar.';
+      if(!plain){const safe=element('button','Situs ini aman','secondary');safe.title='Simpan situs ini sebagai aman. blockAI tidak akan memperingatkannya lagi dan model ML ikut belajar.';
       safe.addEventListener('click',async event=>{if(!event.isTrusted)return;safe.disabled=true;try{const reply=await chrome.runtime.sendMessage({type:'ml_feedback',url,verdict:'safe'});if(reply?.ok&&reply.result?.trusted){const name=ML()?.site(url);if(name)mlModel?.trusted?.add(name);}}catch{}go();});panel.appendChild(safe);
-      panel.appendChild(element('p','Pilih "Situs ini aman" untuk menyimpannya permanen; setelah 2× "Lanjut sekali" blockAI juga belajar sendiri bahwa situs ini aman.'));
+      panel.appendChild(element('p','Pilih "Situs ini aman" untuk menyimpannya permanen; setelah 2× "Lanjut sekali" blockAI juga belajar sendiri bahwa situs ini aman.'));}
     }
     ui.shadow.appendChild(panel);back.focus();
   }
@@ -149,18 +160,44 @@
   // Classifies the current page URL; any positive source switches this tab to strict protection.
   function pageRisk(){const rule=C.inspectLink(location.href,{mode:policy.mode,threatDomains:policy.threatDomains,threatUrls:policy.threatUrls},S);if(rule.level==='blocked'){mlFeedback(location.href,'threat');return 'threat';}if(trusted(location.href))return null;if(rule.level==='warning')return 'rules';return mlModel&&globalThis.BlockAIPhishingML.inspect(mlModel,location.href)?'ml':null;}
   function onLink(event){
-    if(!event.isTrusted||!policy.security||picker)return;
+    if(!event.isTrusted||picker)return;
     const anchor=event.composedPath().find(e=>e instanceof HTMLAnchorElement&&e.href);if(!anchor)return;
     if(event.type==='auxclick'&&event.button!==1)return;
+    if(anchor.hasAttribute('data-blockai-direct')){
+      let host='';try{host=new URL(anchor.href).hostname;}catch{}
+      event.preventDefault();event.stopImmediatePropagation();
+      warn(anchor.href,{level:'warning',source:'shortlink',reasons:['Tujuan: '+host]},event.button===1||event.ctrlKey||event.metaKey||anchor.target==='_blank');return;
+    }
+    if(!policy.security)return;
     const result=inspect(anchor);if(!['warning','blocked'].includes(result.level))return;
     event.preventDefault();event.stopImmediatePropagation();warn(anchor.href,result,event.button===1||event.ctrlKey||event.metaKey||anchor.target==='_blank');
   }
   document.addEventListener('click',onLink,true);document.addEventListener('auxclick',onLink,true);
+  // The page-world popup guard asks per URL over a secret event name it generated at document_start; this world keeps the
+  // domain list, threat lists and model weights so page scripts cannot read them from the policy event.
+  const popupOrigin=location.hostname||(()=>{try{return new URL(location.ancestorOrigins?.[0]||document.referrer).hostname;}catch{return '';}})();
+  let popupChannel=null;
+  function answerPopup(event){
+    const d=event.detail;if(!d||typeof d.url!=='string'||!event.cancelable)return;
+    let u;try{u=new URL(d.url,location.href);}catch{return;}
+    const domain=u.hostname.toLowerCase();let hit=false;
+    if(d.kind==='domain')hit=(policy.popupDomains||[]).some(x=>domain===x||domain.endsWith('.'+x));
+    else if(d.kind==='danger'&&['http:','https:'].includes(u.protocol)){
+      const clean=new URL(u.href);clean.hash='';
+      hit=(policy.threatDomains||[]).some(x=>domain===x||domain.endsWith('.'+x))||(policy.threatUrls||[]).includes(clean.href)||
+        !!(policy.mlPhishing&&mlModel&&domain!==popupOrigin&&globalThis.BlockAIPhishingML?.inspect?.(mlModel,u.href));
+    }
+    if(hit)event.preventDefault();
+  }
+  document.addEventListener('blockAI:hello',event=>{
+    const key=event.detail;if(popupChannel||typeof key!=='string'||!/^[0-9a-f]{32}$/.test(key))return;
+    popupChannel='blockAI:q:'+key;document.addEventListener(popupChannel,answerPopup);document.dispatchEvent(new CustomEvent('blockAI:ack'));
+  });
+  document.dispatchEvent(new CustomEvent('blockAI:ping'));
   document.addEventListener('blockAI:popup-blocked',()=>{if(policy.popups){popupCount++;report();}});
   function scan(){
     scanTimer=null;if(!document.documentElement)return;
     filterElements();
-    youtube.tick(policy.filtered&&policy.ads&&/(^|\.)youtube\.com$/.test(location.hostname));
     for(const a of [...marked.keys()])if(!a.isConnected)marked.delete(a);
     if(policy.security){let n=0;for(const a of document.querySelectorAll('a[href]')){if(++n>1000)break;const href=a.href;let result=inspectedLinks.get(a);if(!result||result.href!==href){result={href,value:inspect(a)};inspectedLinks.set(a,result);}const res=result.value;if(['warning','blocked'].includes(res.level)){if(!marked.has(a))marked.set(a,{title:a.getAttribute('title')});a.setAttribute('data-blockai-risk',res.level);a.title='blockAI: '+res.reasons.join(' ');}else if(marked.has(a)){restoreLink(a);}}}
     report();
@@ -171,12 +208,12 @@
     policy=p;
     if(!document.documentElement){setTimeout(()=>apply(p),10);return;}
     if(!style){style=document.createElement('style');style.setAttribute('data-blockai-style','');document.documentElement.appendChild(style);}
-    style.textContent='[data-blockai-hidden],[data-blockai-adblock-modal]{display:none!important;}'+(p.security?'a[data-blockai-risk="warning"],a[data-blockai-risk="blocked"]{text-decoration:underline wavy #db6947!important;}':'');
+    style.textContent='[data-blockai-hidden],[data-blockai-adblock-modal]{display:none!important;}'+(p.security?'a[data-blockai-risk="warning"],a[data-blockai-risk="blocked"]{text-decoration:underline wavy #ff7272!important;}':'');
     if(!p.security)for(const a of [...marked.keys()])restoreLink(a);
     if(!p.mlPhishing||!mlModel){checkedPage='';if(warningML){warning?.close();warning=null;warningML=false;}}
     if(p.mlPhishing&&mlModel&&window===window.top&&checkedPage!==location.href){checkedPage=location.href;const result=globalThis.BlockAIPhishingML.inspect(mlModel,location.href);if(result)warn(location.href,result,false,true);else if(/^https?:$/.test(location.protocol))chrome.runtime.sendMessage({type:'ml_visit'}).catch(()=>{});}
     if(p.autoRisk&&!p.auto&&window===window.top&&reportedRisk!==location.href){const source=pageRisk();if(source){reportedRisk=location.href;message({type:'page_risk',source}).then(r=>{if(r?.applied){signals={risk:true,source};refresh();}}).catch(()=>{reportedRisk='';});}}
-    document.dispatchEvent(new CustomEvent('blockAI:policy',{detail:{enabled:!!p.popups,ads:!!p.ads,security:!!p.security,mlPhishing:!!p.mlPhishing,auto:p.auto||null,mode:p.popupMode||p.mode,domains:p.popupDomains||[],threatDomains:p.threatDomains||[],threatUrls:p.threatUrls||[],mlModel:ML()?.portable(mlModel)||null}}));
+    document.dispatchEvent(new CustomEvent('blockAI:policy',{detail:{enabled:!!p.popups,ads:!!p.ads,security:!!p.security,mlPhishing:!!p.mlPhishing,mode:p.popupMode||p.mode}}));
     observer?.disconnect();observer=new MutationObserver(schedule);observer.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['class','id','disabled','aria-disabled','src','data-src','href']});scan();
   }
   let policyRevision=0,retryTimer;
@@ -189,8 +226,9 @@
       mlModel=null;const M=ML();if(M){let base=M.DEFAULT_MODEL;try{if(phishingModel)base=M.validate(phishingModel);}catch{}try{mlModel=M.personalize(base,mlLearning);}catch{}}
       let host=location.hostname;
       if(!host)try{host=new URL(location.origin!=='null'?location.origin:location.ancestorOrigins?.[0]||document.referrer).hostname;}catch{}
-      let topHost=host;try{const origins=location.ancestorOrigins;if(origins?.length)topHost=new URL(origins[origins.length-1]).hostname;}catch{}
-      const value=C.normalize(settings||{});apply(host?C.pagePolicy(value,host,S,topHost,signals):await message({type:'page_policy'}));
+      let ancestors=[];try{ancestors=[...(location.ancestorOrigins||[])].map(origin=>{try{return new URL(origin).hostname;}catch{return '';}});}catch{}
+      const topHost=ancestors.at(-1)||host;
+      const value=C.normalize(settings||{});apply(host?C.pagePolicy(value,host,S,topHost,signals,ancestors):await message({type:'page_policy'}));
       requestRegional();
       // Apply locally first for document_start timing, then pick up a risk flag stored for this tab.
       if(host&&value.autoRisk)message({type:'page_signals'}).then(next=>{if(revision===policyRevision&&!!next?.risk!==!!signals.risk){signals=next||{};refresh();}}).catch(()=>{});
@@ -212,7 +250,7 @@
   function startPicker(token){
     picker?.close();warning?.close();warning=null;
     const ui=createUI(),highlight=element('div',null,'highlight'),tip=element('div','Klik elemen yang ingin disembunyikan · Esc untuk batal','tip');ui.shadow.append(highlight,tip);let confirming=false;
-    function move(event){if(confirming)return;const node=document.elementFromPoint(event.clientX,event.clientY);if(!node||node.closest('[data-blockai-ui]'))return;const error=safety.reason(node,viewport());tip.textContent=error||'Klik elemen ini, lalu konfirmasi · Esc untuk batal';const r=node.getBoundingClientRect();highlight.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-color:${error?'#db6947':'#23c7a5'}`;}
+    function move(event){if(confirming)return;const node=document.elementFromPoint(event.clientX,event.clientY);if(!node||node.closest('[data-blockai-ui]'))return;const error=safety.reason(node,viewport());tip.textContent=error||'Klik elemen ini, lalu konfirmasi · Esc untuk batal';const r=node.getBoundingClientRect();highlight.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-color:${error?'#ff7272':'#38d6f5'}`;}
     function choose(event){if(!event.isTrusted||confirming)return;const selected=document.elementFromPoint(event.clientX,event.clientY);if(selected?.closest('[data-blockai-ui]'))return;event.preventDefault();event.stopImmediatePropagation();const error=safety.reason(selected,viewport());if(error){tip.textContent=error;return;}
       move(event);const selector=selectorFor(selected),check=safety.validate(document,selector,viewport());if(!check.ok){tip.textContent=check.reason;return;}confirming=true;
       const panel=element('section',null,'panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.append(element('h2','Sembunyikan elemen ini?'),element('p',`Aturan ini memilih ${check.nodes.length} elemen. Periksa kotak yang disorot sebelum menyimpan.`),element('div',selector,'address'));
@@ -233,8 +271,6 @@
   refresh();
   window.addEventListener('resize',schedule);
   document.addEventListener('load',schedule,true);
-  if(/(^|\.)youtube\.com$/.test(location.hostname)){
-    setInterval(()=>{if(!document.hidden)youtube.tick(policy.filtered&&policy.ads);},750);
-    for(const event of ['yt-navigate-finish','yt-page-data-updated'])window.addEventListener(event,schedule);
-  }
+  // YouTube's own player handles its ads, Skip button and switch to the video; only link checks rescan after navigation.
+  if(/(^|\.)youtube\.com$/.test(location.hostname))for(const event of ['yt-navigate-finish','yt-page-data-updated'])window.addEventListener(event,schedule);
 })();
